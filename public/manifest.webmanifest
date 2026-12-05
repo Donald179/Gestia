@@ -1,0 +1,16 @@
+{
+  "name": "Gestia — Gestion d'entreprise",
+  "short_name": "Gestia",
+  "description": "Ventes, services, stock, factures et finances pour les entreprises.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0b1530",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
