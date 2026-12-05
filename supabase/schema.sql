@@ -524,6 +524,7 @@ declare v_org uuid; v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception 'Non authentifié'; end if;
   if char_length(trim(coalesce(p_name,''))) < 2 then raise exception 'Nom de l''entreprise invalide'; end if;
+  perform set_config('app.license_setup', 'on', true);
   insert into organizations(name, business_type, phone, email, address, city, currency, timezone, created_by)
   values (trim(p_name), p_business_type, p_phone, p_email, p_address, p_city, coalesce(p_currency,'XOF'), coalesce(p_timezone,'Africa/Ouagadougou'), v_uid)
   returning id into v_org;
@@ -535,6 +536,7 @@ begin
     (v_org,'Loyer','expense'),(v_org,'Salaires','expense'),(v_org,'Électricité & eau','expense'),
     (v_org,'Transport','expense'),(v_org,'Fournitures','expense'),(v_org,'Marketing','expense'),(v_org,'Autres','expense'),
     (v_org,'Autres revenus','income'),(v_org,'Apport','income');
+  perform set_config('app.license_setup', 'off', true);
   return v_org;
 end $$;
 
@@ -1189,3 +1191,176 @@ revoke execute on function handle_new_user() from public, anon, authenticated;
 do $$ begin
   alter publication supabase_realtime add table notifications;
 exception when others then null; end $$;
+
+-- ---------------------------------------------------------------------
+-- Licences (une licence par entreprise, codes à usage unique)
+-- ---------------------------------------------------------------------
+create table if not exists organization_licenses (
+  organization_id uuid primary key references organizations(id) on delete cascade,
+  expires_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists license_codes (
+  id uuid primary key default gen_random_uuid(),
+  code_hash text not null unique,
+  duration_key text not null check (duration_key in ('14_days','30_days','1_year')),
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  redeemed_by uuid references auth.users(id),
+  redeemed_at timestamptz,
+  organization_id uuid references organizations(id) on delete set null,
+  expires_at timestamptz,
+  check ((redeemed_at is null and redeemed_by is null and organization_id is null)
+      or (redeemed_at is not null and redeemed_by is not null))
+);
+alter table license_codes add column if not exists expires_at timestamptz;
+create index if not exists idx_license_codes_created on license_codes(created_at desc);
+
+alter table organization_licenses enable row level security;
+alter table license_codes enable row level security;
+drop policy if exists organization_licenses_select on organization_licenses;
+create policy organization_licenses_select on organization_licenses
+  for select using (is_member(organization_id));
+
+revoke all on table organization_licenses, license_codes from anon, authenticated;
+grant select on table organization_licenses to authenticated;
+
+create or replace function has_active_license(p_org uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from organization_licenses
+    where organization_id = p_org and expires_at > now()
+  );
+$$;
+revoke all on function has_active_license(uuid) from public, anon, authenticated;
+
+create or replace function create_license_code(p_code text, p_duration_key text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_id uuid;
+begin
+  if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
+    raise exception 'Accès réservé' using errcode = '42501';
+  end if;
+  if v_code !~ '^GESTIA-[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$' then
+    raise exception 'Format de code invalide';
+  end if;
+  if p_duration_key is null or p_duration_key not in ('14_days','30_days','1_year') then
+    raise exception 'Durée de licence invalide';
+  end if;
+  insert into license_codes(code_hash, duration_key, created_by)
+  values (encode(digest(v_code, 'sha256'), 'hex'), p_duration_key, auth.uid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function redeem_license_code(p_code text, p_org uuid) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_license license_codes%rowtype;
+  v_expires_at timestamptz;
+  v_extension interval;
+begin
+  if auth.uid() is null then raise exception 'Non authentifié'; end if;
+  perform assert_role(p_org, array['owner','admin']::app_role[]);
+  perform 1 from organizations where id = p_org for update;
+  if not found then raise exception 'Entreprise introuvable'; end if;
+
+  select * into v_license
+  from license_codes
+  where code_hash = encode(digest(v_code, 'sha256'), 'hex')
+    and redeemed_at is null
+  for update;
+  if not found then raise exception 'Code invalide ou déjà utilisé'; end if;
+
+  v_extension := case v_license.duration_key
+    when '14_days' then interval '14 days'
+    when '30_days' then interval '30 days'
+    when '1_year' then interval '1 year'
+  end;
+  select greatest(expires_at, now()) into v_expires_at
+  from organization_licenses
+  where organization_id = p_org
+  for update;
+  v_expires_at := coalesce(v_expires_at, now()) + v_extension;
+
+  insert into organization_licenses(organization_id, expires_at)
+  values (p_org, v_expires_at)
+  on conflict (organization_id) do update
+    set expires_at = excluded.expires_at, updated_at = now();
+
+  update license_codes
+  set redeemed_by = auth.uid(), redeemed_at = now(), organization_id = p_org, expires_at = v_expires_at
+  where id = v_license.id;
+  return v_expires_at;
+end $$;
+
+create or replace function admin_list_license_codes()
+returns table (
+  license_id uuid,
+  duration_key text,
+  created_at timestamptz,
+  redeemed_at timestamptz,
+  organization_name text,
+  expires_at timestamptz
+)
+language plpgsql security definer set search_path = public as $$
+begin
+  if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
+    raise exception 'Accès réservé' using errcode = '42501';
+  end if;
+  return query
+    select c.id, c.duration_key, c.created_at, c.redeemed_at, o.name, c.expires_at
+    from license_codes c
+    left join organizations o on o.id = c.organization_id
+    order by c.created_at desc;
+end $$;
+
+revoke all on function create_license_code(text,text) from public, anon, authenticated;
+revoke all on function redeem_license_code(text,uuid) from public, anon, authenticated;
+revoke all on function admin_list_license_codes() from public, anon, authenticated;
+grant execute on function create_license_code(text,text), redeem_license_code(text,uuid),
+  admin_list_license_codes() to authenticated;
+
+create or replace function enforce_active_license() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_org uuid;
+begin
+  if coalesce(current_setting('app.license_setup', true), '') = 'on' then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+
+  if tg_table_name = 'organizations' then
+    if tg_op = 'DELETE' then v_org := old.id; else v_org := new.id; end if;
+  else
+    if tg_op = 'DELETE' then v_org := old.organization_id; else v_org := new.organization_id; end if;
+  end if;
+
+  if not has_active_license(v_org) then
+    raise exception 'Licence expirée ou absente : les données sont en lecture seule'
+      using errcode = '42501';
+  end if;
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'organizations','organization_members','document_counters','categories','customers','suppliers','products',
+    'stock_movements','services','sales','sale_items','quotes','quote_items','service_orders','invoices',
+    'invoice_items','purchase_orders','purchase_order_items','payments','expenses'
+  ] loop
+    execute format('drop trigger if exists trg_active_license on %I', t);
+    execute format(
+      'create trigger trg_active_license before insert or update or delete on %I for each row execute function enforce_active_license()',
+      t
+    );
+  end loop;
+end $$;
+
+revoke all on function enforce_active_license() from public, anon, authenticated;

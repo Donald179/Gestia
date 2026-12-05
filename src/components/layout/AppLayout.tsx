@@ -2,12 +2,14 @@ import * as React from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, Package, Wrench, ShoppingCart, FileText, Wallet, Truck, BarChart3, Settings,
-  Bell, LogOut, Menu, X, ChevronDown, Building2, Check, Plus, Sparkles,
+  Bell, LogOut, Menu, X, ChevronDown, Building2, Check, Plus, Sparkles, KeyRound,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useAuth, useOrg } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { formatDateTime, ROLE_LABELS } from "@/lib/format";
+import { isLicenseAdmin } from "@/lib/licenses";
+import { useAsync } from "@/hooks/useData";
 
 const NAV = [
   { to: "/", label: "Tableau de bord", icon: LayoutDashboard, end: true },
@@ -20,6 +22,7 @@ const NAV = [
   { to: "/fournisseurs", label: "Fournisseurs", icon: Truck },
   { to: "/rapports", label: "Rapports", icon: BarChart3 },
   { to: "/parametres", label: "Paramètres", icon: Settings },
+  { to: "/licence", label: "Licence", icon: KeyRound },
 ];
 
 interface Notif { id: string; title: string; message: string | null; link: string | null; read_at: string | null; created_at: string }
@@ -170,6 +173,27 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function LicenseNotice() {
+  const { orgId } = useOrg();
+  const status = useAsync(async () => {
+    const { data, error } = await supabase.from("organization_licenses")
+      .select("expires_at").eq("organization_id", orgId).maybeSingle();
+    if (error) throw error;
+    return data?.expires_at ?? null;
+  }, [orgId]);
+  if (status.loading) return null;
+  const expired = status.error || !status.data || new Date(status.data).getTime() <= Date.now();
+  if (!expired) return null;
+  return (
+    <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <span>{status.error
+        ? `La licence n’a pas pu être vérifiée : ${status.error}`
+        : "Licence absente ou expirée : l’entreprise est en lecture seule."}</span>{" "}
+      <NavLink to="/licence" className="font-semibold underline">Activer une licence</NavLink>
+    </div>
+  );
+}
+
 function UserMenu() {
   const { profile, user, role, signOut } = useAuth();
   const navigate = useNavigate();
@@ -194,6 +218,7 @@ function UserMenu() {
             <p className="text-xs text-slate-500 truncate">{user?.email}</p>
           </div>
           <button onClick={() => { setOpen(false); navigate("/parametres"); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-slate-50 cursor-pointer"><Settings className="h-4 w-4" /> Paramètres</button>
+          {isLicenseAdmin(user?.email) && <button onClick={() => { setOpen(false); navigate("/admin/licences"); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-slate-50 cursor-pointer"><KeyRound className="h-4 w-4" /> Gestion des licences</button>}
           <button onClick={async () => { await signOut(); navigate("/connexion"); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"><LogOut className="h-4 w-4" /> Déconnexion</button>
         </div>
       )}
@@ -227,6 +252,7 @@ export default function AppLayout() {
           <UserMenu />
         </header>
         <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+          <LicenseNotice />
           <Outlet />
         </main>
       </div>

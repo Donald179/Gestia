@@ -15,6 +15,8 @@ import FinancePage from "@/pages/Finance";
 import SuppliersPage from "@/pages/Suppliers";
 import ReportsPage from "@/pages/Reports";
 import SettingsPage from "@/pages/Settings";
+import { ActivateLicensePage, AdminLicensesPage } from "@/pages/Licenses";
+import { isLicenseAdmin } from "@/lib/licenses";
 
 function FullLoader() {
   return (
@@ -46,6 +48,12 @@ function RequireOrg() {
   return org ? <Outlet /> : <Navigate to="/onboarding" replace />;
 }
 
+function RequireLicenseAdmin() {
+  const { loading, user } = useAuth();
+  if (loading) return <FullLoader />;
+  return isLicenseAdmin(user?.email) ? <AdminLicensesPage /> : <Navigate to="/" replace />;
+}
+
 function AppRoutes() {
   const { recovery, session } = useAuth();
   if (recovery && session) return <ResetPasswordPage />;
@@ -57,10 +65,12 @@ function AppRoutes() {
         <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
       </Route>
       <Route element={<RequireAuth />}>
+        <Route path="/admin/licences" element={<RequireLicenseAdmin />} />
         <Route path="/reinitialiser" element={<ResetPasswordPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route element={<RequireOrg />}>
           <Route element={<AppLayout />}>
+            <Route path="licence" element={<ActivateLicensePage />} />
             <Route index element={<Dashboard />} />
             <Route path="clients" element={<CustomersPage />} />
             <Route path="clients/:id" element={<CustomerDetailPage />} />

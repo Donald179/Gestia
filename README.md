@@ -14,6 +14,13 @@ Application de gestion (ventes, services, stock, devis/factures, paiements, dép
    - soit, au premier lancement, en renseignant l'URL et la clé anon dans l'écran de configuration.
 5. `npm install && npm run dev`
 
+### Licences
+
+- Après la mise à jour, réexécutez `supabase/schema.sql` dans le SQL Editor Supabase pour créer les tables, les fonctions et les protections de licences.
+- Connectez-vous avec `lamiendonaldo179@gmail.com`, puis ouvrez **Gestion des licences** dans le menu du compte (ou `#/admin/licences`) pour générer un code de 14 jours, 30 jours ou un an.
+- Transmettez le code au client : le propriétaire ou l’administrateur de son entreprise l’active depuis **Licence** (`#/licence`). Le code est à usage unique et sa durée démarre à l’activation.
+- Une entreprise sans licence active reste consultable en lecture seule. La base de données refuse également ses écritures tant qu’une licence valide n’a pas été activée.
+
 ## Architecture
 
 ```
