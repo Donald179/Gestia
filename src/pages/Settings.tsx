@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Users, ShieldCheck, Database, UserPlus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { KeyRound, Users, ShieldCheck, Database, UserPlus, Trash2 } from "lucide-react";
 import { supabase, errorMessage, clearSupabaseConfig, isEnvConfigured } from "@/lib/supabase";
 import { useAuth, useOrg } from "@/contexts/AuthContext";
 import { useAsync, useMembers } from "@/hooks/useData";
@@ -10,6 +11,7 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { Badge, ConfirmDialog, Dialog, EmptyState, PageHeader, Table, TableSkeleton, Tabs, TD, TH, THead, TR } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime, ROLE_LABELS } from "@/lib/format";
+import { isLicenseAdmin, licenseDurationLabel } from "@/lib/licenses";
 
 const ROLE_DESC: Record<Role, string> = {
   owner: "Accès total, gestion des propriétaires",
@@ -214,16 +216,69 @@ function AuditTab() {
   );
 }
 
+function LicenseTab() {
+  const { org, orgId, can } = useOrg();
+  const { user } = useAuth();
+  const license = useAsync(async () => {
+    const { data, error } = await supabase.from("organization_licenses")
+      .select("activated_at, duration_key, expires_at, is_active")
+      .eq("organization_id", orgId).maybeSingle();
+    if (error) throw error;
+    return data ?? null;
+  }, [orgId]);
+  const active = Boolean(license.data?.is_active && license.data.expires_at && new Date(license.data.expires_at).getTime() > Date.now());
+  const status = !license.data ? "Aucune licence"
+    : active ? "Active"
+      : !license.data.is_active ? "Désactivée"
+        : "Expirée";
+  return (
+    <div className="max-w-3xl space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-sky-500" /> Licence de {org.name}</CardTitle>
+          <CardDescription>Durée, dates d’activation et état de la licence de cette entreprise.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          {license.error ? (
+            <p className="text-sm text-red-600">Impossible de vérifier la licence : {license.error}</p>
+          ) : license.loading ? (
+            <p className="text-sm text-slate-500">Vérification en cours…</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <Badge tone={active ? "green" : license.data && !license.data.is_active ? "amber" : "red"}>{status}</Badge>
+                <span className="text-sm text-slate-600">Durée : <b>{licenseDurationLabel(license.data?.duration_key ?? null)}</b></span>
+              </div>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div><dt className="text-xs text-slate-500">Date d’activation</dt><dd className="mt-1 text-sm font-medium">{license.data?.activated_at ? formatDateTime(license.data.activated_at) : "—"}</dd></div>
+                <div><dt className="text-xs text-slate-500">Date d’expiration</dt><dd className="mt-1 text-sm font-medium">{license.data?.expires_at ? formatDateTime(license.data.expires_at) : "—"}</dd></div>
+              </dl>
+            </>
+          )}
+          {can(["owner", "admin"]) && <Link to="/licence" className="inline-flex h-10 items-center justify-center rounded-lg bg-sky-500 px-4 text-sm font-medium text-white hover:bg-sky-600">Activer un code</Link>}
+        </CardContent>
+      </Card>
+      {isLicenseAdmin(user?.email) && (
+        <Card>
+          <CardHeader><CardTitle>Administration</CardTitle><CardDescription>Gérez les licences de toutes les entreprises.</CardDescription></CardHeader>
+          <CardContent><Link to="/admin/licences" className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Ouvrir la gestion des licences</Link></CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
-  const [tab, setTab] = React.useState<"org" | "team" | "profile" | "audit">("org");
+  const [tab, setTab] = React.useState<"org" | "team" | "profile" | "audit" | "license">("org");
   return (
     <div>
       <PageHeader title="Paramètres" description="Entreprise, équipe, profil et sécurité." />
-      <div className="mb-6"><Tabs value={tab} onChange={setTab} tabs={[{ value: "org", label: "Entreprise" }, { value: "team", label: "Équipe & rôles" }, { value: "profile", label: "Mon profil" }, { value: "audit", label: "Journal d'audit" }]} /></div>
+      <div className="mb-6"><Tabs value={tab} onChange={setTab} tabs={[{ value: "org", label: "Entreprise" }, { value: "team", label: "Équipe & rôles" }, { value: "profile", label: "Mon profil" }, { value: "audit", label: "Journal d'audit" }, { value: "license", label: "Licence" }]} /></div>
       {tab === "org" && <OrgTab />}
       {tab === "team" && <TeamTab />}
       {tab === "profile" && <ProfileTab />}
       {tab === "audit" && <AuditTab />}
+      {tab === "license" && <LicenseTab />}
     </div>
   );
 }

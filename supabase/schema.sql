@@ -1197,9 +1197,16 @@ exception when others then null; end $$;
 -- ---------------------------------------------------------------------
 create table if not exists organization_licenses (
   organization_id uuid primary key references organizations(id) on delete cascade,
+  activated_at timestamptz not null default now(),
+  duration_key text not null default '30_days' check (duration_key in ('14_days','30_days','1_year')),
   expires_at timestamptz not null,
+  is_active boolean not null default true,
   updated_at timestamptz not null default now()
 );
+alter table organization_licenses add column if not exists activated_at timestamptz not null default now();
+alter table organization_licenses add column if not exists duration_key text not null default '30_days'
+  check (duration_key in ('14_days','30_days','1_year'));
+alter table organization_licenses add column if not exists is_active boolean not null default true;
 
 create table if not exists license_codes (
   id uuid primary key default gen_random_uuid(),
@@ -1230,7 +1237,7 @@ create or replace function has_active_license(p_org uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from organization_licenses
-    where organization_id = p_org and expires_at > now()
+    where organization_id = p_org and is_active and expires_at > now()
   );
 $$;
 revoke all on function has_active_license(uuid) from public, anon, authenticated;
@@ -1287,10 +1294,11 @@ begin
   for update;
   v_expires_at := coalesce(v_expires_at, now()) + v_extension;
 
-  insert into organization_licenses(organization_id, expires_at)
-  values (p_org, v_expires_at)
+  insert into organization_licenses(organization_id, activated_at, duration_key, expires_at, is_active)
+  values (p_org, now(), v_license.duration_key, v_expires_at, true)
   on conflict (organization_id) do update
-    set expires_at = excluded.expires_at, updated_at = now();
+    set activated_at = excluded.activated_at, duration_key = excluded.duration_key,
+        expires_at = excluded.expires_at, is_active = true, updated_at = now();
 
   update license_codes
   set redeemed_by = auth.uid(), redeemed_at = now(), organization_id = p_org, expires_at = v_expires_at
@@ -1324,6 +1332,108 @@ revoke all on function redeem_license_code(text,uuid) from public, anon, authent
 revoke all on function admin_list_license_codes() from public, anon, authenticated;
 grant execute on function create_license_code(text,text), redeem_license_code(text,uuid),
   admin_list_license_codes() to authenticated;
+
+create or replace function admin_list_organization_licenses()
+returns table (
+  organization_id uuid,
+  organization_name text,
+  organization_email text,
+  organization_phone text,
+  organization_city text,
+  activated_at timestamptz,
+  duration_key text,
+  expires_at timestamptz,
+  is_active boolean
+)
+language plpgsql security definer set search_path = public as $$
+begin
+  if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
+    raise exception 'Accès réservé' using errcode = '42501';
+  end if;
+  return query
+    select o.id, o.name, o.email, o.phone, o.city, l.activated_at, l.duration_key,
+      l.expires_at, coalesce(l.is_active, false)
+    from organizations o
+    left join organization_licenses l on l.organization_id = o.id
+    order by o.name;
+end $$;
+
+create or replace function admin_assign_organization_license(p_org uuid, p_duration_key text)
+returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare
+  v_existing_expiry timestamptz;
+  v_existing_active boolean;
+  v_extension interval;
+  v_expires_at timestamptz;
+begin
+  if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
+    raise exception 'Accès réservé' using errcode = '42501';
+  end if;
+  if p_duration_key is null or p_duration_key not in ('14_days','30_days','1_year') then
+    raise exception 'Durée de licence invalide';
+  end if;
+  perform 1 from organizations where id = p_org for update;
+  if not found then raise exception 'Entreprise introuvable'; end if;
+
+  select expires_at, is_active into v_existing_expiry, v_existing_active
+  from organization_licenses where organization_id = p_org for update;
+  v_extension := case p_duration_key
+    when '14_days' then interval '14 days'
+    when '30_days' then interval '30 days'
+    when '1_year' then interval '1 year'
+  end;
+  v_expires_at := case
+    when coalesce(v_existing_active, false) and v_existing_expiry > now()
+      then v_existing_expiry + v_extension
+    else now() + v_extension
+  end;
+
+  insert into organization_licenses(organization_id, activated_at, duration_key, expires_at, is_active)
+  values (p_org, now(), p_duration_key, v_expires_at, true)
+  on conflict (organization_id) do update
+    set activated_at = excluded.activated_at, duration_key = excluded.duration_key,
+        expires_at = excluded.expires_at, is_active = true, updated_at = now();
+  return v_expires_at;
+end $$;
+
+create or replace function admin_set_organization_license_active(p_org uuid, p_active boolean)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_expires_at timestamptz;
+begin
+  if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
+    raise exception 'Accès réservé' using errcode = '42501';
+  end if;
+  if p_active is null then raise exception 'État de licence invalide'; end if;
+  select expires_at into v_expires_at
+  from organization_licenses where organization_id = p_org for update;
+  if not found then raise exception 'Aucune licence pour cette entreprise'; end if;
+  if p_active and v_expires_at <= now() then
+    raise exception 'Cette licence a expiré. Attribuez une nouvelle durée.';
+  end if;
+  update organization_licenses set is_active = p_active, updated_at = now()
+  where organization_id = p_org;
+end $$;
+
+create or replace function admin_delete_organization_license(p_org uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
+    raise exception 'Accès réservé' using errcode = '42501';
+  end if;
+  delete from organization_licenses where organization_id = p_org;
+  if not found then raise exception 'Aucune licence pour cette entreprise'; end if;
+end $$;
+
+revoke all on function admin_list_organization_licenses() from public, anon, authenticated;
+revoke all on function admin_assign_organization_license(uuid,text) from public, anon, authenticated;
+revoke all on function admin_set_organization_license_active(uuid,boolean) from public, anon, authenticated;
+revoke all on function admin_delete_organization_license(uuid) from public, anon, authenticated;
+grant execute on function admin_list_organization_licenses(), admin_assign_organization_license(uuid,text),
+  admin_set_organization_license_active(uuid,boolean), admin_delete_organization_license(uuid) to authenticated;
 
 create or replace function enforce_active_license() returns trigger
 language plpgsql security definer set search_path = public as $$

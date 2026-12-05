@@ -7,25 +7,30 @@ import { useAsync } from "@/hooks/useData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
-import { Badge, EmptyState, PageHeader, Table, TableSkeleton, TD, TH, THead, TR } from "@/components/ui/misc";
+import { Badge, ConfirmDialog, EmptyState, PageHeader, Table, TableSkeleton, TD, TH, THead, TR } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/format";
-
-type DurationKey = "14_days" | "30_days" | "1_year";
-
-const DURATIONS: { value: DurationKey; label: string }[] = [
-  { value: "14_days", label: "14 jours" },
-  { value: "30_days", label: "30 jours" },
-  { value: "1_year", label: "1 an" },
-];
+import { LICENSE_DURATIONS, licenseDurationLabel, type LicenseDurationKey } from "@/lib/licenses";
 
 type LicenseCodeRecord = {
   license_id: string;
-  duration_key: DurationKey;
+  duration_key: LicenseDurationKey;
   created_at: string;
   redeemed_at: string | null;
   organization_name: string | null;
   expires_at: string | null;
+};
+
+type OrganizationLicenseRecord = {
+  organization_id: string;
+  organization_name: string;
+  organization_email: string | null;
+  organization_phone: string | null;
+  organization_city: string | null;
+  activated_at: string | null;
+  duration_key: LicenseDurationKey | null;
+  expires_at: string | null;
+  is_active: boolean;
 };
 
 function expiryLabel(expiresAt: string | null) {
@@ -39,9 +44,9 @@ export function ActivateLicensePage() {
   const [redeeming, setRedeeming] = React.useState(false);
   const license = useAsync(async () => {
     const { data, error } = await supabase.from("organization_licenses")
-      .select("expires_at").eq("organization_id", orgId).maybeSingle();
+      .select("activated_at, duration_key, expires_at, is_active").eq("organization_id", orgId).maybeSingle();
     if (error) throw error;
-    return data?.expires_at ?? null;
+    return data ?? null;
   }, [orgId]);
   const canRedeem = can(["owner", "admin"]);
 
@@ -57,7 +62,8 @@ export function ActivateLicensePage() {
     toast.success("Licence activée", "Le code a été appliqué à cette entreprise.");
   };
 
-  const expired = !license.loading && (!license.data || new Date(license.data).getTime() <= Date.now());
+  const active = Boolean(license.data?.is_active && license.data.expires_at && new Date(license.data.expires_at).getTime() > Date.now());
+  const expired = !license.data || !license.data.expires_at || new Date(license.data.expires_at).getTime() <= Date.now();
   return (
     <div className="space-y-6">
       <PageHeader title="Licence" description={`Licence de l’entreprise ${org.name}.`} />
@@ -75,11 +81,17 @@ export function ActivateLicensePage() {
           <CardContent className="space-y-5">
             {license.loading ? <p className="text-sm text-slate-500">Vérification en cours…</p> : (
               <div className="flex flex-wrap items-center gap-3">
-                {expired
-                  ? <Badge tone="red">Licence absente ou expirée — lecture seule</Badge>
-                  : <Badge tone="green">Licence active</Badge>}
+                {active ? <Badge tone="green">Active</Badge> : license.data?.is_active === false
+                  ? <Badge tone="amber">Désactivée — lecture seule</Badge>
+                  : <Badge tone="red">{expired ? "Absente ou expirée — lecture seule" : "Inactive — lecture seule"}</Badge>}
                 <span className="text-sm text-slate-600">
-                  Expiration : <b>{expiryLabel(license.data)}</b>
+                  Durée : <b>{licenseDurationLabel(license.data?.duration_key ?? null)}</b>
+                </span>
+                <span className="text-sm text-slate-600">
+                  Activée le : <b>{expiryLabel(license.data?.activated_at ?? null)}</b>
+                </span>
+                <span className="text-sm text-slate-600">
+                  Expiration : <b>{expiryLabel(license.data?.expires_at ?? null)}</b>
                 </span>
               </div>
             )}
@@ -114,14 +126,22 @@ function makeLicenseCode() {
 
 export function AdminLicensesPage() {
   const toast = useToast();
+  const organizations = useAsync(async () => {
+    const { data, error } = await supabase.rpc("admin_list_organization_licenses");
+    if (error) throw error;
+    return (data ?? []) as OrganizationLicenseRecord[];
+  }, []);
   const codes = useAsync(async () => {
     const { data, error } = await supabase.rpc("admin_list_license_codes");
     if (error) throw error;
     return (data ?? []) as LicenseCodeRecord[];
   }, []);
-  const [duration, setDuration] = React.useState<DurationKey>("14_days");
+  const [duration, setDuration] = React.useState<LicenseDurationKey>("14_days");
+  const [organizationId, setOrganizationId] = React.useState("");
   const [creating, setCreating] = React.useState(false);
   const [newCode, setNewCode] = React.useState<string | null>(null);
+  const [pendingAction, setPendingAction] = React.useState<{ id: string; name: string; action: "deactivate" | "activate" | "delete" } | null>(null);
+  const [actionLoading, setActionLoading] = React.useState(false);
 
   const createCode = async () => {
     setCreating(true);
@@ -132,6 +152,39 @@ export function AdminLicensesPage() {
     setNewCode(code);
     codes.reload();
     toast.success("Code de licence créé");
+  };
+
+  const assignLicense = async () => {
+    if (!organizationId) return toast.error("Choisissez une entreprise.");
+    setCreating(true);
+    const { error } = await supabase.rpc("admin_assign_organization_license", {
+      p_org: organizationId,
+      p_duration_key: duration,
+    });
+    setCreating(false);
+    if (error) return toast.error("Attribution impossible", errorMessage(error));
+    toast.success("Licence attribuée");
+    setOrganizationId("");
+    organizations.reload();
+  };
+
+  const confirmLicenseAction = async () => {
+    if (!pendingAction) return;
+    setActionLoading(true);
+    let error: { message: string; code?: string } | null = null;
+    if (pendingAction.action === "delete") {
+      ({ error } = await supabase.rpc("admin_delete_organization_license", { p_org: pendingAction.id }));
+    } else {
+      ({ error } = await supabase.rpc("admin_set_organization_license_active", {
+        p_org: pendingAction.id,
+        p_active: pendingAction.action === "activate",
+      }));
+    }
+    setActionLoading(false);
+    if (error) return toast.error("Modification impossible", errorMessage(error));
+    toast.success(pendingAction.action === "delete" ? "Licence supprimée" : pendingAction.action === "activate" ? "Licence réactivée" : "Licence désactivée");
+    setPendingAction(null);
+    organizations.reload();
   };
 
   const copyCode = async () => {
@@ -150,7 +203,80 @@ export function AdminLicensesPage() {
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900">
           <ArrowLeft className="h-4 w-4" /> Retour à Gestia
         </Link>
-        <PageHeader title="Gestion des licences" description="Créez des codes d’activation à transmettre à vos clients." />
+        <PageHeader title="Gestion des licences" description="Gérez les licences des entreprises et créez des codes à transmettre aux clients." />
+        <Card>
+          <CardHeader>
+            <CardTitle>Attribuer une licence à une entreprise</CardTitle>
+            <CardDescription>Une licence active est prolongée ; une licence expirée ou désactivée redémarre à la date d’attribution.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <Field label="Entreprise">
+                <Select value={organizationId} onChange={(e) => setOrganizationId(e.target.value)} disabled={organizations.loading || !!organizations.error}>
+                  <option value="">Choisir une entreprise…</option>
+                  {organizations.data?.map((organization) => (
+                    <option key={organization.organization_id} value={organization.organization_id}>
+                      {organization.organization_name}{organization.organization_email ? ` — ${organization.organization_email}` : ""}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {organizations.error && <p className="mt-1 text-xs text-red-600">Impossible de charger les entreprises : {organizations.error}</p>}
+            </div>
+            <div className="sm:w-44">
+              <Field label="Durée">
+                <Select value={duration} onChange={(e) => setDuration(e.target.value as LicenseDurationKey)}>
+                  {LICENSE_DURATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </Select>
+              </Field>
+            </div>
+            <Button onClick={assignLicense} loading={creating} disabled={!organizationId || organizations.loading || !!organizations.error}>
+              Attribuer
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Licences des entreprises</CardTitle><CardDescription>Consultez les durées, dates et états, puis désactivez ou supprimez une licence.</CardDescription></CardHeader>
+          {organizations.error ? (
+            <p className="px-6 pb-6 text-sm text-red-600">Impossible de charger les licences : {organizations.error}</p>
+          ) : organizations.loading ? <TableSkeleton rows={4} cols={5} /> : !organizations.data?.length ? (
+            <EmptyState icon={KeyRound} title="Aucune entreprise" description="Les entreprises créées apparaîtront ici." />
+          ) : (
+            <Table>
+              <THead><tr><TH>Entreprise</TH><TH>Durée</TH><TH>Activée le</TH><TH>Expiration</TH><TH>État</TH><TH>Actions</TH></tr></THead>
+              <tbody>{organizations.data.map((item) => {
+                const hasLicense = Boolean(item.expires_at);
+                const expired = Boolean(item.expires_at && new Date(item.expires_at).getTime() <= Date.now());
+                const active = hasLicense && item.is_active && !expired;
+                const status = !hasLicense ? <Badge tone="slate">Aucune licence</Badge>
+                  : active ? <Badge tone="green">Active</Badge>
+                    : !item.is_active ? <Badge tone="amber">Désactivée</Badge>
+                      : <Badge tone="red">Expirée</Badge>;
+                return (
+                  <TR key={item.organization_id}>
+                    <TD><p className="font-medium">{item.organization_name}</p><p className="text-xs text-slate-500">{item.organization_email || item.organization_phone || item.organization_city || "—"}</p></TD>
+                    <TD>{licenseDurationLabel(item.duration_key)}</TD>
+                    <TD className="whitespace-nowrap">{expiryLabel(item.activated_at)}</TD>
+                    <TD className="whitespace-nowrap">{expiryLabel(item.expires_at)}</TD>
+                    <TD>{status}</TD>
+                    <TD>
+                      {hasLicense && (
+                        <div className="flex gap-1">
+                          {!expired && <Button variant="outline" size="sm" onClick={() => setPendingAction({
+                            id: item.organization_id, name: item.organization_name, action: item.is_active ? "deactivate" : "activate",
+                          })}>{item.is_active ? "Désactiver" : "Réactiver"}</Button>}
+                          <Button variant="ghost" size="sm" className="text-red-600" onClick={() => setPendingAction({
+                            id: item.organization_id, name: item.organization_name, action: "delete",
+                          })}>Supprimer</Button>
+                        </div>
+                      )}
+                    </TD>
+                  </TR>
+                );
+              })}</tbody>
+            </Table>
+          )}
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle>Créer un code</CardTitle>
@@ -159,8 +285,8 @@ export function AdminLicensesPage() {
           <CardContent className="space-y-4">
             <div className="max-w-sm">
               <Field label="Durée">
-                <Select value={duration} onChange={(e) => setDuration(e.target.value as DurationKey)}>
-                  {DURATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                <Select value={duration} onChange={(e) => setDuration(e.target.value as LicenseDurationKey)}>
+                  {LICENSE_DURATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </Select>
               </Field>
             </div>
@@ -185,7 +311,7 @@ export function AdminLicensesPage() {
               <THead><tr><TH>Durée</TH><TH>Créé le</TH><TH>État / entreprise</TH><TH>Expiration</TH></tr></THead>
               <tbody>{codes.data.map((item) => (
                 <TR key={item.license_id}>
-                  <TD>{DURATIONS.find((option) => option.value === item.duration_key)?.label ?? item.duration_key}</TD>
+                  <TD>{licenseDurationLabel(item.duration_key)}</TD>
                   <TD className="whitespace-nowrap">{formatDateTime(item.created_at)}</TD>
                   <TD>{item.redeemed_at
                     ? <div><Badge tone="green">Activé</Badge><p className="mt-1 text-xs text-slate-500">{item.organization_name ?? "Entreprise supprimée"}</p></div>
@@ -196,6 +322,20 @@ export function AdminLicensesPage() {
             </Table>
           )}
         </Card>
+        <ConfirmDialog
+          open={!!pendingAction}
+          onClose={() => setPendingAction(null)}
+          onConfirm={confirmLicenseAction}
+          loading={actionLoading}
+          title={pendingAction?.action === "delete" ? "Supprimer la licence ?" : pendingAction?.action === "activate" ? "Réactiver la licence ?" : "Désactiver la licence ?"}
+          message={pendingAction?.action === "delete"
+            ? `La licence de ${pendingAction.name} sera supprimée. Les données de l’entreprise seront immédiatement en lecture seule.`
+            : pendingAction?.action === "activate"
+              ? `La licence de ${pendingAction.name} sera réactivée jusqu’à sa date d’expiration.`
+              : `La licence de ${pendingAction?.name} sera désactivée et l’entreprise passera immédiatement en lecture seule.`}
+          confirmLabel={pendingAction?.action === "delete" ? "Supprimer" : pendingAction?.action === "activate" ? "Réactiver" : "Désactiver"}
+          destructive={pendingAction?.action !== "activate"}
+        />
       </div>
     </div>
   );

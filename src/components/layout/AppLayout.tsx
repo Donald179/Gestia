@@ -177,18 +177,21 @@ function LicenseNotice() {
   const { orgId } = useOrg();
   const status = useAsync(async () => {
     const { data, error } = await supabase.from("organization_licenses")
-      .select("expires_at").eq("organization_id", orgId).maybeSingle();
+      .select("expires_at, is_active").eq("organization_id", orgId).maybeSingle();
     if (error) throw error;
-    return data?.expires_at ?? null;
+    return data ?? null;
   }, [orgId]);
   if (status.loading) return null;
-  const expired = status.error || !status.data || new Date(status.data).getTime() <= Date.now();
+  const active = Boolean(status.data?.is_active && status.data.expires_at && new Date(status.data.expires_at).getTime() > Date.now());
+  const expired = status.error || !active;
   if (!expired) return null;
   return (
     <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
       <span>{status.error
         ? `La licence n’a pas pu être vérifiée : ${status.error}`
-        : "Licence absente ou expirée : l’entreprise est en lecture seule."}</span>{" "}
+        : status.data?.is_active === false
+          ? "Licence désactivée : l’entreprise est en lecture seule."
+          : "Licence absente ou expirée : l’entreprise est en lecture seule."}</span>{" "}
       <NavLink to="/licence" className="font-semibold underline">Activer une licence</NavLink>
     </div>
   );
