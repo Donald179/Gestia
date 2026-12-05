@@ -166,10 +166,6 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="m-3 rounded-xl bg-gradient-to-br from-sky-500/20 to-blue-600/10 border border-sky-400/20 p-4">
-        <p className="text-sm font-semibold text-white">Données sécurisées</p>
-        <p className="text-xs text-slate-400 mt-1">Isolation multi-entreprise par RLS Supabase.</p>
-      </div>
     </div>
   );
 }
