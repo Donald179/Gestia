@@ -34,6 +34,7 @@ import {
 
 type LicenseCodeRecord = {
   license_id: string;
+  code_value: string | null;
   duration_days: number;
   max_users: number;
   created_at: string;
@@ -487,6 +488,18 @@ export function AdminLicensesPage() {
     }
   };
 
+  const copySavedCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast.success("Code copié");
+    } catch {
+      toast.error(
+        "Copie impossible",
+        "Vous pouvez sélectionner et copier le code affiché."
+      );
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-6">
@@ -899,6 +912,7 @@ export function AdminLicensesPage() {
             <Table>
               <THead>
                 <tr>
+                  <TH>Code d’activation</TH>
                   <TH>Durée</TH>
                   <TH>Utilisateurs</TH>
                   <TH>Créé le</TH>
@@ -926,6 +940,31 @@ export function AdminLicensesPage() {
                     <TR
                       key={item.license_id}
                     >
+                      <TD className="whitespace-nowrap">
+                        {item.code_value ? (
+                          <div className="flex items-center gap-2">
+                            <code className="font-mono text-xs font-semibold tracking-wide">
+                              {item.code_value}
+                            </code>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Copier le code ${item.code_value}`}
+                              onClick={() => {
+                                if (item.code_value) {
+                                  void copySavedCode(item.code_value);
+                                }
+                              }}
+                            >
+                              <Copy />
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-500">
+                            Code créé avant cette mise à jour
+                          </span>
+                        )}
+                      </TD>
                       <TD>
                         {licenseDurationLabel(
                           item.duration_days

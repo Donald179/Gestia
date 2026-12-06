@@ -18,6 +18,7 @@ Application de gestion (ventes, services, stock, devis/factures, paiements, dép
 
 - Après chaque mise à jour de la base, réexécutez la version actuelle de `supabase/schema.sql` dans le SQL Editor Supabase pour créer ou mettre à jour les tables, les fonctions et les protections de licences.
 - Connectez-vous avec `lamiendonaldo179@gmail.com`, puis ouvrez **Gestion des licences** dans le menu du compte (ou `#/admin/licences`) pour générer un code en définissant le nombre de jours et le nombre maximal d’utilisateurs.
+- Les codes générés sont consultables et copiables dans la liste **Codes créés**. Les codes créés avant l’ajout de cette fonctionnalité ne peuvent pas être récupérés ; générez-en de nouveaux si nécessaire.
 - Dans **Paramètres → Licence**, consultez la durée, le nombre maximal d’utilisateurs, la date d’activation, l’expiration et l’état de l’entreprise courante. La page **Gestion des licences** permet aussi d’attribuer directement ces deux paramètres à une entreprise, de désactiver/réactiver sa licence ou de la supprimer.
 - Transmettez le code au client : le propriétaire ou l’administrateur de son entreprise l’active depuis **Licence** (`#/licence`). Le code est à usage unique et sa durée démarre à l’activation.
 - Une entreprise sans licence active reste consultable en lecture seule. La base de données refuse également ses écritures tant qu’une licence valide n’a pas été activée et bloque l’ajout de membres au-delà du plafond défini par la licence.

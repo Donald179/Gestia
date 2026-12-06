@@ -1225,6 +1225,7 @@ alter table organization_licenses add constraint organization_licenses_max_users
 
 create table if not exists license_codes (
   id uuid primary key default gen_random_uuid(),
+  code_value text,
   code_hash text not null unique,
   duration_key text not null check (duration_key in ('14_days','30_days','1_year')),
   duration_days integer not null default 30 check (duration_days > 0),
@@ -1238,6 +1239,7 @@ create table if not exists license_codes (
   check ((redeemed_at is null and redeemed_by is null and organization_id is null)
       or (redeemed_at is not null and redeemed_by is not null))
 );
+alter table license_codes add column if not exists code_value text;
 alter table license_codes add column if not exists expires_at timestamptz;
 alter table license_codes add column if not exists duration_days integer;
 alter table license_codes add column if not exists max_users integer;
@@ -1293,8 +1295,8 @@ begin
     raise exception 'Nombre d''utilisateurs invalide';
   end if;
   v_duration_key := case p_duration_days when 14 then '14_days' when 365 then '1_year' else '30_days' end;
-  insert into license_codes(code_hash, duration_key, duration_days, max_users, created_by)
-  values (encode(digest(v_code, 'sha256'), 'hex'), v_duration_key, p_duration_days, p_max_users, auth.uid())
+  insert into license_codes(code_value, code_hash, duration_key, duration_days, max_users, created_by)
+  values (v_code, encode(digest(v_code, 'sha256'), 'hex'), v_duration_key, p_duration_days, p_max_users, auth.uid())
   returning id into v_id;
   return v_id;
 end $$;
@@ -1343,6 +1345,7 @@ drop function if exists admin_list_license_codes();
 create or replace function admin_list_license_codes()
 returns table (
   license_id uuid,
+  code_value text,
   duration_days integer,
   max_users integer,
   created_at timestamptz,
@@ -1356,7 +1359,7 @@ begin
     raise exception 'Accès réservé' using errcode = '42501';
   end if;
   return query
-    select c.id, c.duration_days, c.max_users, c.created_at, c.redeemed_at, o.name, c.expires_at
+    select c.id, c.code_value, c.duration_days, c.max_users, c.created_at, c.redeemed_at, o.name, c.expires_at
     from license_codes c
     left join organizations o on o.id = c.organization_id
     order by c.created_at desc;
