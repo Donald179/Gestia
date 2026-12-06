@@ -1274,7 +1274,7 @@ revoke all on function has_active_license(uuid) from public, anon, authenticated
 
 drop function if exists create_license_code(text, text);
 create or replace function create_license_code(p_code text, p_duration_days integer, p_max_users integer) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_code text := upper(trim(coalesce(p_code, '')));
   v_duration_key text;
@@ -1300,7 +1300,7 @@ begin
 end $$;
 
 create or replace function redeem_license_code(p_code text, p_org uuid) returns timestamptz
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_code text := upper(trim(coalesce(p_code, '')));
   v_license license_codes%rowtype;
