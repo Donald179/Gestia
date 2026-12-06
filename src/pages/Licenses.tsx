@@ -872,9 +872,9 @@ export function AdminLicensesPage() {
                 </Button>
 
                 <p className="basis-full text-xs text-slate-600">
-                  Ce code restera disponible dans la
-                  liste des codes créés, même après
-                  avoir quitté cette page.
+                  Le code est enregistré et reste visible
+                  en toutes lettres dans la liste
+                  « Codes créés » ci-dessous.
                 </p>
               </div>
             )}
