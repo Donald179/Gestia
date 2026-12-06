@@ -872,9 +872,9 @@ export function AdminLicensesPage() {
                 </Button>
 
                 <p className="basis-full text-xs text-slate-600">
-                  Conservez ce code : il ne sera
-                  plus affiché après avoir quitté
-                  cette page.
+                  Ce code restera disponible dans la
+                  liste des codes créés, même après
+                  avoir quitté cette page.
                 </p>
               </div>
             )}
@@ -885,9 +885,10 @@ export function AdminLicensesPage() {
           <CardHeader>
             <CardTitle>Codes créés</CardTitle>
             <CardDescription>
-              Les codes utilisés sont associés à
-              leur entreprise et à leur date
-              d’expiration.
+              Tous les codes générés sont affichés,
+              qu’ils soient en attente ou activés.
+              Les codes activés sont associés à leur
+              entreprise et à leur date d’expiration.
             </CardDescription>
           </CardHeader>
 
