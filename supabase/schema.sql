@@ -1199,6 +1199,8 @@ create table if not exists organization_licenses (
   organization_id uuid primary key references organizations(id) on delete cascade,
   activated_at timestamptz not null default now(),
   duration_key text not null default '30_days' check (duration_key in ('14_days','30_days','1_year')),
+  duration_days integer not null default 30 check (duration_days > 0),
+  max_users integer not null default 5 check (max_users > 0),
   expires_at timestamptz not null,
   is_active boolean not null default true,
   updated_at timestamptz not null default now()
@@ -1207,11 +1209,26 @@ alter table organization_licenses add column if not exists activated_at timestam
 alter table organization_licenses add column if not exists duration_key text not null default '30_days'
   check (duration_key in ('14_days','30_days','1_year'));
 alter table organization_licenses add column if not exists is_active boolean not null default true;
+alter table organization_licenses add column if not exists duration_days integer;
+alter table organization_licenses add column if not exists max_users integer;
+update organization_licenses set duration_days = case duration_key
+  when '14_days' then 14 when '1_year' then 365 else 30 end where duration_days is null;
+update organization_licenses set max_users = 2147483647 where max_users is null;
+alter table organization_licenses alter column duration_days set default 30;
+alter table organization_licenses alter column duration_days set not null;
+alter table organization_licenses alter column max_users set default 5;
+alter table organization_licenses alter column max_users set not null;
+alter table organization_licenses drop constraint if exists organization_licenses_duration_days_check;
+alter table organization_licenses add constraint organization_licenses_duration_days_check check (duration_days > 0);
+alter table organization_licenses drop constraint if exists organization_licenses_max_users_check;
+alter table organization_licenses add constraint organization_licenses_max_users_check check (max_users > 0);
 
 create table if not exists license_codes (
   id uuid primary key default gen_random_uuid(),
   code_hash text not null unique,
   duration_key text not null check (duration_key in ('14_days','30_days','1_year')),
+  duration_days integer not null default 30 check (duration_days > 0),
+  max_users integer not null default 5 check (max_users > 0),
   created_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   redeemed_by uuid references auth.users(id),
@@ -1222,6 +1239,19 @@ create table if not exists license_codes (
       or (redeemed_at is not null and redeemed_by is not null))
 );
 alter table license_codes add column if not exists expires_at timestamptz;
+alter table license_codes add column if not exists duration_days integer;
+alter table license_codes add column if not exists max_users integer;
+update license_codes set duration_days = case duration_key
+  when '14_days' then 14 when '1_year' then 365 else 30 end where duration_days is null;
+update license_codes set max_users = 2147483647 where max_users is null;
+alter table license_codes alter column duration_days set default 30;
+alter table license_codes alter column duration_days set not null;
+alter table license_codes alter column max_users set default 5;
+alter table license_codes alter column max_users set not null;
+alter table license_codes drop constraint if exists license_codes_duration_days_check;
+alter table license_codes add constraint license_codes_duration_days_check check (duration_days > 0);
+alter table license_codes drop constraint if exists license_codes_max_users_check;
+alter table license_codes add constraint license_codes_max_users_check check (max_users > 0);
 create index if not exists idx_license_codes_created on license_codes(created_at desc);
 
 alter table organization_licenses enable row level security;
@@ -1242,10 +1272,12 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function has_active_license(uuid) from public, anon, authenticated;
 
-create or replace function create_license_code(p_code text, p_duration_key text) returns uuid
+drop function if exists create_license_code(text, text);
+create or replace function create_license_code(p_code text, p_duration_days integer, p_max_users integer) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   v_code text := upper(trim(coalesce(p_code, '')));
+  v_duration_key text;
   v_id uuid;
 begin
   if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
@@ -1254,11 +1286,15 @@ begin
   if v_code !~ '^GESTIA-[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$' then
     raise exception 'Format de code invalide';
   end if;
-  if p_duration_key is null or p_duration_key not in ('14_days','30_days','1_year') then
-    raise exception 'Durée de licence invalide';
+  if p_duration_days is null or p_duration_days < 1 then
+    raise exception 'Nombre de jours invalide';
   end if;
-  insert into license_codes(code_hash, duration_key, created_by)
-  values (encode(digest(v_code, 'sha256'), 'hex'), p_duration_key, auth.uid())
+  if p_max_users is null or p_max_users < 1 then
+    raise exception 'Nombre d''utilisateurs invalide';
+  end if;
+  v_duration_key := case p_duration_days when 14 then '14_days' when 365 then '1_year' else '30_days' end;
+  insert into license_codes(code_hash, duration_key, duration_days, max_users, created_by)
+  values (encode(digest(v_code, 'sha256'), 'hex'), v_duration_key, p_duration_days, p_max_users, auth.uid())
   returning id into v_id;
   return v_id;
 end $$;
@@ -1283,21 +1319,18 @@ begin
   for update;
   if not found then raise exception 'Code invalide ou déjà utilisé'; end if;
 
-  v_extension := case v_license.duration_key
-    when '14_days' then interval '14 days'
-    when '30_days' then interval '30 days'
-    when '1_year' then interval '1 year'
-  end;
+  v_extension := make_interval(days => v_license.duration_days);
   select greatest(expires_at, now()) into v_expires_at
   from organization_licenses
   where organization_id = p_org
   for update;
   v_expires_at := coalesce(v_expires_at, now()) + v_extension;
 
-  insert into organization_licenses(organization_id, activated_at, duration_key, expires_at, is_active)
-  values (p_org, now(), v_license.duration_key, v_expires_at, true)
+  insert into organization_licenses(organization_id, activated_at, duration_key, duration_days, max_users, expires_at, is_active)
+  values (p_org, now(), v_license.duration_key, v_license.duration_days, v_license.max_users, v_expires_at, true)
   on conflict (organization_id) do update
     set activated_at = excluded.activated_at, duration_key = excluded.duration_key,
+        duration_days = excluded.duration_days, max_users = excluded.max_users,
         expires_at = excluded.expires_at, is_active = true, updated_at = now();
 
   update license_codes
@@ -1306,10 +1339,12 @@ begin
   return v_expires_at;
 end $$;
 
+drop function if exists admin_list_license_codes();
 create or replace function admin_list_license_codes()
 returns table (
   license_id uuid,
-  duration_key text,
+  duration_days integer,
+  max_users integer,
   created_at timestamptz,
   redeemed_at timestamptz,
   organization_name text,
@@ -1321,18 +1356,19 @@ begin
     raise exception 'Accès réservé' using errcode = '42501';
   end if;
   return query
-    select c.id, c.duration_key, c.created_at, c.redeemed_at, o.name, c.expires_at
+    select c.id, c.duration_days, c.max_users, c.created_at, c.redeemed_at, o.name, c.expires_at
     from license_codes c
     left join organizations o on o.id = c.organization_id
     order by c.created_at desc;
 end $$;
 
-revoke all on function create_license_code(text,text) from public, anon, authenticated;
+revoke all on function create_license_code(text,integer,integer) from public, anon, authenticated;
 revoke all on function redeem_license_code(text,uuid) from public, anon, authenticated;
 revoke all on function admin_list_license_codes() from public, anon, authenticated;
-grant execute on function create_license_code(text,text), redeem_license_code(text,uuid),
+grant execute on function create_license_code(text,integer,integer), redeem_license_code(text,uuid),
   admin_list_license_codes() to authenticated;
 
+drop function if exists admin_list_organization_licenses();
 create or replace function admin_list_organization_licenses()
 returns table (
   organization_id uuid,
@@ -1341,7 +1377,8 @@ returns table (
   organization_phone text,
   organization_city text,
   activated_at timestamptz,
-  duration_key text,
+  duration_days integer,
+  max_users integer,
   expires_at timestamptz,
   is_active boolean
 )
@@ -1351,14 +1388,15 @@ begin
     raise exception 'Accès réservé' using errcode = '42501';
   end if;
   return query
-    select o.id, o.name, o.email, o.phone, o.city, l.activated_at, l.duration_key,
-      l.expires_at, coalesce(l.is_active, false)
+    select o.id, o.name, o.email, o.phone, o.city, l.activated_at, l.duration_days,
+      l.max_users, l.expires_at, coalesce(l.is_active, false)
     from organizations o
     left join organization_licenses l on l.organization_id = o.id
     order by o.name;
 end $$;
 
-create or replace function admin_assign_organization_license(p_org uuid, p_duration_key text)
+drop function if exists admin_assign_organization_license(uuid, text);
+create or replace function admin_assign_organization_license(p_org uuid, p_duration_days integer, p_max_users integer)
 returns timestamptz
 language plpgsql security definer set search_path = public as $$
 declare
@@ -1366,33 +1404,35 @@ declare
   v_existing_active boolean;
   v_extension interval;
   v_expires_at timestamptz;
+  v_duration_key text;
 begin
   if lower(coalesce(auth.jwt()->>'email', '')) <> 'lamiendonaldo179@gmail.com' then
     raise exception 'Accès réservé' using errcode = '42501';
   end if;
-  if p_duration_key is null or p_duration_key not in ('14_days','30_days','1_year') then
-    raise exception 'Durée de licence invalide';
+  if p_duration_days is null or p_duration_days < 1 then
+    raise exception 'Nombre de jours invalide';
+  end if;
+  if p_max_users is null or p_max_users < 1 then
+    raise exception 'Nombre d''utilisateurs invalide';
   end if;
   perform 1 from organizations where id = p_org for update;
   if not found then raise exception 'Entreprise introuvable'; end if;
 
   select expires_at, is_active into v_existing_expiry, v_existing_active
   from organization_licenses where organization_id = p_org for update;
-  v_extension := case p_duration_key
-    when '14_days' then interval '14 days'
-    when '30_days' then interval '30 days'
-    when '1_year' then interval '1 year'
-  end;
+  v_duration_key := case p_duration_days when 14 then '14_days' when 365 then '1_year' else '30_days' end;
+  v_extension := make_interval(days => p_duration_days);
   v_expires_at := case
     when coalesce(v_existing_active, false) and v_existing_expiry > now()
       then v_existing_expiry + v_extension
     else now() + v_extension
   end;
 
-  insert into organization_licenses(organization_id, activated_at, duration_key, expires_at, is_active)
-  values (p_org, now(), p_duration_key, v_expires_at, true)
+  insert into organization_licenses(organization_id, activated_at, duration_key, duration_days, max_users, expires_at, is_active)
+  values (p_org, now(), v_duration_key, p_duration_days, p_max_users, v_expires_at, true)
   on conflict (organization_id) do update
     set activated_at = excluded.activated_at, duration_key = excluded.duration_key,
+        duration_days = excluded.duration_days, max_users = excluded.max_users,
         expires_at = excluded.expires_at, is_active = true, updated_at = now();
   return v_expires_at;
 end $$;
@@ -1429,10 +1469,10 @@ begin
 end $$;
 
 revoke all on function admin_list_organization_licenses() from public, anon, authenticated;
-revoke all on function admin_assign_organization_license(uuid,text) from public, anon, authenticated;
+revoke all on function admin_assign_organization_license(uuid,integer,integer) from public, anon, authenticated;
 revoke all on function admin_set_organization_license_active(uuid,boolean) from public, anon, authenticated;
 revoke all on function admin_delete_organization_license(uuid) from public, anon, authenticated;
-grant execute on function admin_list_organization_licenses(), admin_assign_organization_license(uuid,text),
+grant execute on function admin_list_organization_licenses(), admin_assign_organization_license(uuid,integer,integer),
   admin_set_organization_license_active(uuid,boolean), admin_delete_organization_license(uuid) to authenticated;
 
 create or replace function enforce_active_license() returns trigger
@@ -1457,6 +1497,43 @@ begin
   if tg_op = 'DELETE' then return old; else return new; end if;
 end $$;
 
+create or replace function enforce_license_user_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_org uuid := new.organization_id;
+  v_limit integer;
+  v_member_count bigint;
+begin
+  if coalesce(current_setting('app.license_setup', true), '') = 'on' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and (not new.is_active or (old.is_active and old.organization_id = v_org)) then
+    return new;
+  end if;
+
+  perform 1 from organizations where id = v_org for update;
+  select max_users into v_limit
+  from organization_licenses
+  where organization_id = v_org and is_active and expires_at > now();
+  if v_limit is null then
+    raise exception 'Licence expirée ou absente : les données sont en lecture seule'
+      using errcode = '42501';
+  end if;
+
+  if tg_op = 'UPDATE' then
+    select count(*) into v_member_count from organization_members
+    where organization_id = v_org and is_active and id <> old.id;
+  else
+    select count(*) into v_member_count from organization_members
+    where organization_id = v_org and is_active;
+  end if;
+  if v_member_count >= v_limit then
+    raise exception 'La licence limite cette entreprise à % utilisateur(s)', v_limit
+      using errcode = '23514';
+  end if;
+  return new;
+end $$;
+
 do $$
 declare t text;
 begin
@@ -1473,4 +1550,10 @@ begin
   end loop;
 end $$;
 
+drop trigger if exists trg_license_user_limit on organization_members;
+create trigger trg_license_user_limit
+  before insert or update of organization_id, is_active on organization_members
+  for each row execute function enforce_license_user_limit();
+
 revoke all on function enforce_active_license() from public, anon, authenticated;
+revoke all on function enforce_license_user_limit() from public, anon, authenticated;

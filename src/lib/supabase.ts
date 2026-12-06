@@ -58,8 +58,10 @@ export function errorMessage(err: unknown): string {
   if (/User already registered/i.test(msg)) return "Un compte existe déjà avec cet email.";
   if (/Password should be at least/i.test(msg)) return "Le mot de passe doit contenir au moins 6 caractères.";
   if (/Failed to fetch/i.test(msg)) return "Connexion au serveur impossible. Vérifiez votre connexion internet.";
-  if (/function .* does not exist|relation .* does not exist/i.test(msg))
-    return "La base de données n'est pas initialisée. Exécutez le script supabase/schema.sql.";
+  if (
+    ["42P01", "42883", "PGRST202", "PGRST204", "PGRST205"].includes(e.code ?? "") ||
+    /function .* does not exist|relation .* does not exist|could not find the (function|table|column).*schema cache/i.test(msg)
+  ) return "Le schéma Supabase est incomplet ou pas encore à jour. Exécutez la version actuelle de supabase/schema.sql dans SQL Editor. Si l’erreur persiste, actualisez le cache du schéma API Supabase.";
   return msg;
 }
 

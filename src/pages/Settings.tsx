@@ -11,7 +11,7 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { Badge, ConfirmDialog, Dialog, EmptyState, PageHeader, Table, TableSkeleton, Tabs, TD, TH, THead, TR } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime, ROLE_LABELS } from "@/lib/format";
-import { isLicenseAdmin, licenseDurationLabel } from "@/lib/licenses";
+import { isLicenseAdmin, licenseDurationLabel, licenseUserLimitLabel } from "@/lib/licenses";
 
 const ROLE_DESC: Record<Role, string> = {
   owner: "Accès total, gestion des propriétaires",
@@ -221,7 +221,7 @@ function LicenseTab() {
   const { user } = useAuth();
   const license = useAsync(async () => {
     const { data, error } = await supabase.from("organization_licenses")
-      .select("activated_at, duration_key, expires_at, is_active")
+      .select("activated_at, duration_days, max_users, expires_at, is_active")
       .eq("organization_id", orgId).maybeSingle();
     if (error) throw error;
     return data ?? null;
@@ -247,7 +247,8 @@ function LicenseTab() {
             <>
               <div className="flex flex-wrap gap-3">
                 <Badge tone={active ? "green" : license.data && !license.data.is_active ? "amber" : "red"}>{status}</Badge>
-                <span className="text-sm text-slate-600">Durée : <b>{licenseDurationLabel(license.data?.duration_key ?? null)}</b></span>
+                <span className="text-sm text-slate-600">Durée : <b>{licenseDurationLabel(license.data?.duration_days ?? null)}</b></span>
+                <span className="text-sm text-slate-600">Utilisateurs : <b>{licenseUserLimitLabel(license.data?.max_users ?? null)}</b></span>
               </div>
               <dl className="grid gap-4 sm:grid-cols-2">
                 <div><dt className="text-xs text-slate-500">Date d’activation</dt><dd className="mt-1 text-sm font-medium">{license.data?.activated_at ? formatDateTime(license.data.activated_at) : "—"}</dd></div>

@@ -1,15 +1,13 @@
 export const LICENSE_ADMIN_EMAIL = "lamiendonaldo179@gmail.com";
 
-export const LICENSE_DURATIONS = [
-  { value: "14_days", label: "14 jours" },
-  { value: "30_days", label: "30 jours" },
-  { value: "1_year", label: "1 an" },
-] as const;
+export function licenseDurationLabel(durationDays: number | null) {
+  if (durationDays === null) return "—";
+  return durationDays === 1 ? "1 jour" : `${durationDays} jours`;
+}
 
-export type LicenseDurationKey = (typeof LICENSE_DURATIONS)[number]["value"];
-
-export function licenseDurationLabel(duration: LicenseDurationKey | null) {
-  return LICENSE_DURATIONS.find((option) => option.value === duration)?.label ?? "—";
+export function licenseUserLimitLabel(maxUsers: number | null) {
+  if (maxUsers === null) return "—";
+  return maxUsers === 2147483647 ? "Illimité" : String(maxUsers);
 }
 
 export function isLicenseAdmin(email: string | null | undefined) {

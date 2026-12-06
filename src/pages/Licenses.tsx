@@ -10,11 +10,12 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { Badge, ConfirmDialog, EmptyState, PageHeader, Table, TableSkeleton, TD, TH, THead, TR } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/format";
-import { LICENSE_DURATIONS, licenseDurationLabel, type LicenseDurationKey } from "@/lib/licenses";
+import { licenseDurationLabel, licenseUserLimitLabel } from "@/lib/licenses";
 
 type LicenseCodeRecord = {
   license_id: string;
-  duration_key: LicenseDurationKey;
+  duration_days: number;
+  max_users: number;
   created_at: string;
   redeemed_at: string | null;
   organization_name: string | null;
@@ -28,7 +29,8 @@ type OrganizationLicenseRecord = {
   organization_phone: string | null;
   organization_city: string | null;
   activated_at: string | null;
-  duration_key: LicenseDurationKey | null;
+  duration_days: number | null;
+  max_users: number | null;
   expires_at: string | null;
   is_active: boolean;
 };
@@ -44,7 +46,7 @@ export function ActivateLicensePage() {
   const [redeeming, setRedeeming] = React.useState(false);
   const license = useAsync(async () => {
     const { data, error } = await supabase.from("organization_licenses")
-      .select("activated_at, duration_key, expires_at, is_active").eq("organization_id", orgId).maybeSingle();
+      .select("activated_at, duration_days, max_users, expires_at, is_active").eq("organization_id", orgId).maybeSingle();
     if (error) throw error;
     return data ?? null;
   }, [orgId]);
@@ -85,7 +87,10 @@ export function ActivateLicensePage() {
                   ? <Badge tone="amber">Désactivée — lecture seule</Badge>
                   : <Badge tone="red">{expired ? "Absente ou expirée — lecture seule" : "Inactive — lecture seule"}</Badge>}
                 <span className="text-sm text-slate-600">
-                  Durée : <b>{licenseDurationLabel(license.data?.duration_key ?? null)}</b>
+                  Durée : <b>{licenseDurationLabel(license.data?.duration_days ?? null)}</b>
+                </span>
+                <span className="text-sm text-slate-600">
+                  Utilisateurs : <b>{licenseUserLimitLabel(license.data?.max_users ?? null)}</b>
                 </span>
                 <span className="text-sm text-slate-600">
                   Activée le : <b>{expiryLabel(license.data?.activated_at ?? null)}</b>
@@ -136,17 +141,38 @@ export function AdminLicensesPage() {
     if (error) throw error;
     return (data ?? []) as LicenseCodeRecord[];
   }, []);
-  const [duration, setDuration] = React.useState<LicenseDurationKey>("14_days");
+  const [durationDays, setDurationDays] = React.useState("14");
+  const [maxUsers, setMaxUsers] = React.useState("5");
   const [organizationId, setOrganizationId] = React.useState("");
   const [creating, setCreating] = React.useState(false);
   const [newCode, setNewCode] = React.useState<string | null>(null);
   const [pendingAction, setPendingAction] = React.useState<{ id: string; name: string; action: "deactivate" | "activate" | "delete" } | null>(null);
   const [actionLoading, setActionLoading] = React.useState(false);
 
+  const getLicenseParameters = () => {
+    const days = Number(durationDays);
+    const users = Number(maxUsers);
+    if (!Number.isSafeInteger(days) || days < 1 || days > 2147483647) {
+      toast.error("Nombre de jours invalide", "Saisissez un entier compris entre 1 et 2 147 483 647.");
+      return null;
+    }
+    if (!Number.isSafeInteger(users) || users < 1 || users > 2147483647) {
+      toast.error("Nombre d’utilisateurs invalide", "Saisissez un entier compris entre 1 et 2 147 483 647.");
+      return null;
+    }
+    return { days, users };
+  };
+
   const createCode = async () => {
+    const parameters = getLicenseParameters();
+    if (!parameters) return;
     setCreating(true);
     const code = makeLicenseCode();
-    const { error } = await supabase.rpc("create_license_code", { p_code: code, p_duration_key: duration });
+    const { error } = await supabase.rpc("create_license_code", {
+      p_code: code,
+      p_duration_days: parameters.days,
+      p_max_users: parameters.users,
+    });
     setCreating(false);
     if (error) return toast.error("Création impossible", errorMessage(error));
     setNewCode(code);
@@ -156,10 +182,13 @@ export function AdminLicensesPage() {
 
   const assignLicense = async () => {
     if (!organizationId) return toast.error("Choisissez une entreprise.");
+    const parameters = getLicenseParameters();
+    if (!parameters) return;
     setCreating(true);
     const { error } = await supabase.rpc("admin_assign_organization_license", {
       p_org: organizationId,
-      p_duration_key: duration,
+      p_duration_days: parameters.days,
+      p_max_users: parameters.users,
     });
     setCreating(false);
     if (error) return toast.error("Attribution impossible", errorMessage(error));
@@ -224,10 +253,13 @@ export function AdminLicensesPage() {
               {organizations.error && <p className="mt-1 text-xs text-red-600">Impossible de charger les entreprises : {organizations.error}</p>}
             </div>
             <div className="sm:w-44">
-              <Field label="Durée">
-                <Select value={duration} onChange={(e) => setDuration(e.target.value as LicenseDurationKey)}>
-                  {LICENSE_DURATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </Select>
+              <Field label="Durée (jours)">
+                <Input type="number" min="1" step="1" value={durationDays} onChange={(e) => setDurationDays(e.target.value)} />
+              </Field>
+            </div>
+            <div className="sm:w-48">
+              <Field label="Nombre d’utilisateurs">
+                <Input type="number" min="1" step="1" value={maxUsers} onChange={(e) => setMaxUsers(e.target.value)} />
               </Field>
             </div>
             <Button onClick={assignLicense} loading={creating} disabled={!organizationId || organizations.loading || !!organizations.error}>
@@ -243,7 +275,7 @@ export function AdminLicensesPage() {
             <EmptyState icon={KeyRound} title="Aucune entreprise" description="Les entreprises créées apparaîtront ici." />
           ) : (
             <Table>
-              <THead><tr><TH>Entreprise</TH><TH>Durée</TH><TH>Activée le</TH><TH>Expiration</TH><TH>État</TH><TH>Actions</TH></tr></THead>
+              <THead><tr><TH>Entreprise</TH><TH>Durée</TH><TH>Utilisateurs</TH><TH>Activée le</TH><TH>Expiration</TH><TH>État</TH><TH>Actions</TH></tr></THead>
               <tbody>{organizations.data.map((item) => {
                 const hasLicense = Boolean(item.expires_at);
                 const expired = Boolean(item.expires_at && new Date(item.expires_at).getTime() <= Date.now());
@@ -255,7 +287,8 @@ export function AdminLicensesPage() {
                 return (
                   <TR key={item.organization_id}>
                     <TD><p className="font-medium">{item.organization_name}</p><p className="text-xs text-slate-500">{item.organization_email || item.organization_phone || item.organization_city || "—"}</p></TD>
-                    <TD>{licenseDurationLabel(item.duration_key)}</TD>
+                    <TD>{licenseDurationLabel(item.duration_days)}</TD>
+                    <TD>{licenseUserLimitLabel(item.max_users)}</TD>
                     <TD className="whitespace-nowrap">{expiryLabel(item.activated_at)}</TD>
                     <TD className="whitespace-nowrap">{expiryLabel(item.expires_at)}</TD>
                     <TD>{status}</TD>
@@ -283,11 +316,12 @@ export function AdminLicensesPage() {
             <CardDescription>Les codes sont à usage unique et commencent à courir lors de leur activation.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="max-w-sm">
-              <Field label="Durée">
-                <Select value={duration} onChange={(e) => setDuration(e.target.value as LicenseDurationKey)}>
-                  {LICENSE_DURATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </Select>
+            <div className="grid gap-4 sm:grid-cols-2 sm:max-w-lg">
+              <Field label="Durée (jours)">
+                <Input type="number" min="1" step="1" value={durationDays} onChange={(e) => setDurationDays(e.target.value)} />
+              </Field>
+              <Field label="Nombre d’utilisateurs">
+                <Input type="number" min="1" step="1" value={maxUsers} onChange={(e) => setMaxUsers(e.target.value)} />
               </Field>
             </div>
             <Button onClick={createCode} loading={creating}><KeyRound /> Générer un code</Button>
@@ -308,10 +342,11 @@ export function AdminLicensesPage() {
             <EmptyState icon={KeyRound} title="Aucun code créé" description="Les codes que vous générerez apparaîtront ici." />
           ) : (
             <Table>
-              <THead><tr><TH>Durée</TH><TH>Créé le</TH><TH>État / entreprise</TH><TH>Expiration</TH></tr></THead>
+              <THead><tr><TH>Durée</TH><TH>Utilisateurs</TH><TH>Créé le</TH><TH>État / entreprise</TH><TH>Expiration</TH></tr></THead>
               <tbody>{codes.data.map((item) => (
                 <TR key={item.license_id}>
-                  <TD>{licenseDurationLabel(item.duration_key)}</TD>
+                  <TD>{licenseDurationLabel(item.duration_days)}</TD>
+                  <TD>{licenseUserLimitLabel(item.max_users)}</TD>
                   <TD className="whitespace-nowrap">{formatDateTime(item.created_at)}</TD>
                   <TD>{item.redeemed_at
                     ? <div><Badge tone="green">Activé</Badge><p className="mt-1 text-xs text-slate-500">{item.organization_name ?? "Entreprise supprimée"}</p></div>
