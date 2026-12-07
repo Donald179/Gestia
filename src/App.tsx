@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import { Analytics } from "@vercel/analytics/react";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ToastProvider } from "@/components/ui/toast";
@@ -97,9 +98,12 @@ function AppRoutes() {
 export default function App() {
   if (!isSupabaseConfigured) {
     return (
-      <HashRouter>
-        <SetupPage />
-      </HashRouter>
+      <>
+        <HashRouter>
+          <SetupPage />
+        </HashRouter>
+        <Analytics />
+      </>
     );
   }
   return (
@@ -109,6 +113,7 @@ export default function App() {
           <AppRoutes />
         </HashRouter>
       </AuthProvider>
+      <Analytics />
     </ToastProvider>
   );
 }
