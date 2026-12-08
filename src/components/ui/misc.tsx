@@ -50,8 +50,8 @@ export function Dialog({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] animate-in fade-in" onClick={onClose} />
-      <div className={cn("relative w-full bg-white shadow-2xl rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[92vh]", widths[size])}>
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+      <div className={cn("relative w-full bg-white shadow-2xl rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[92vh] max-h-[92dvh]", widths[size])}>
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
             {description && <p className="text-sm text-slate-500 mt-0.5">{description}</p>}
@@ -60,8 +60,8 @@ export function Dialog({
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5 flex-1">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-6 py-4 bg-slate-50/50 rounded-b-2xl">{footer}</div>}
+        <div className="overflow-y-auto px-4 py-5 flex-1 sm:px-6">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-4 py-4 bg-slate-50/50 rounded-b-2xl sm:px-6">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -93,7 +93,7 @@ export function ConfirmDialog({
 /* ---------------- Table ---------------- */
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto overscroll-x-contain">
       <table className={cn("w-full text-sm", className)} {...props} />
     </div>
   );
@@ -102,13 +102,13 @@ export function THead({ children }: { children: React.ReactNode }) {
   return <thead className="bg-slate-50/80 border-y border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{children}</thead>;
 }
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("px-4 py-3 whitespace-nowrap", className)} {...props} />;
+  return <th className={cn("px-2 py-3 whitespace-nowrap sm:px-4", className)} {...props} />;
 }
 export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
   return <tr className={cn("border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition-colors", className)} {...props} />;
 }
 export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-4 py-3 text-slate-700", className)} {...props} />;
+  return <td className={cn("px-2 py-3 text-slate-700 sm:px-4", className)} {...props} />;
 }
 
 export function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
@@ -162,7 +162,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
         {description && <p className="text-sm text-slate-500 mt-1">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

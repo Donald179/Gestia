@@ -254,7 +254,7 @@ export default function AppLayout() {
           <div className="h-6 w-px bg-slate-200" />
           <UserMenu />
         </header>
-        <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+        <main className="min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
           <LicenseNotice />
           <Outlet />
         </main>

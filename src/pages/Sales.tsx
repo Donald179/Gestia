@@ -57,7 +57,7 @@ export default function SalesPage() {
           <Select value={status} onChange={(e) => setStatus(e.target.value)} className="lg:w-44">
             <option value="">Tous les statuts</option><option value="paid">Payées</option><option value="partial">Partiellement payées</option><option value="unpaid">Impayées</option><option value="draft">Brouillons</option><option value="cancelled">Annulées</option>
           </Select>
-          <div className="flex items-center gap-2"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" /><span className="text-slate-400">→</span><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" /></div>
+          <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full min-w-0 flex-1 lg:w-40 lg:flex-none" /><span className="text-slate-400">→</span><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full min-w-0 flex-1 lg:w-40 lg:flex-none" /></div>
         </div>
         {list.error && <p className="px-4 pb-4 text-sm text-red-600">{list.error}</p>}
         {list.loading && !list.data ? <TableSkeleton /> : !list.data?.rows.length ? (
@@ -155,7 +155,7 @@ export function NewSalePage() {
           </CardHeader>
           <CardContent>
             {products.loading ? <TableSkeleton rows={4} cols={3} /> : !filtered.length ? <EmptyState icon={Package} title="Aucun produit" description="Créez des produits dans le catalogue." action={<Link to="/produits"><Button variant="outline">Catalogue</Button></Link>} /> : (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1">
                 {filtered.map((p) => {
                   const inCart = cart.find((l) => l.product.id === p.id);
                   const out = Number(p.quantity) <= 0;

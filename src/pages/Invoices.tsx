@@ -206,10 +206,10 @@ export function DocumentEditorPage() {
                     </Select>
                   )}
                 </div>
-                <div className="col-span-3 md:col-span-2"><p className="text-[11px] font-semibold uppercase text-slate-400 mb-1">Qté</p><Input type="number" min="0" step="any" value={l.quantity} onChange={(e) => setLine(i, { quantity: Number(e.target.value) })} /></div>
+                <div className="col-span-4 md:col-span-2"><p className="text-[11px] font-semibold uppercase text-slate-400 mb-1">Qté</p><Input type="number" min="0" step="any" value={l.quantity} onChange={(e) => setLine(i, { quantity: Number(e.target.value) })} /></div>
                 <div className="col-span-4 md:col-span-2"><p className="text-[11px] font-semibold uppercase text-slate-400 mb-1">Prix unit.</p><Input type="number" min="0" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: Number(e.target.value) })} /></div>
-                <div className="col-span-4 md:col-span-2 text-right pb-2.5 font-semibold text-sm">{formatMoney(l.quantity * l.unit_price)}</div>
-                <div className="col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => setItems(items.filter((_, idx) => idx !== i))} aria-label="Supprimer"><Trash2 className="text-red-500" /></Button></div>
+                <div className="col-span-8 text-right pb-2.5 font-semibold text-sm md:col-span-2">{formatMoney(l.quantity * l.unit_price)}</div>
+                <div className="col-span-4 flex justify-end md:col-span-1"><Button variant="ghost" size="icon" onClick={() => setItems(items.filter((_, idx) => idx !== i))} aria-label="Supprimer"><Trash2 className="text-red-500" /></Button></div>
               </div>
             ))}
           </CardContent>

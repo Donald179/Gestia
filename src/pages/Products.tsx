@@ -273,7 +273,7 @@ export default function ProductsPage() {
       <ProductForm open={formOpen} onClose={() => setFormOpen(false)} product={editing} onSaved={reloadAll} />
       <StockDialog product={stockProduct} onClose={() => setStockProduct(null)} onSaved={reloadAll} />
       <Dialog open={!!historyProduct} onClose={() => setHistoryProduct(null)} title="Historique du stock" description={historyProduct?.name} size="xl">
-        <div className="-mx-6 -my-5">{historyProduct && <MovementsTable productId={historyProduct.id} />}</div>
+        <div className="-mx-4 -my-5 sm:-mx-6">{historyProduct && <MovementsTable productId={historyProduct.id} />}</div>
       </Dialog>
       <ConfirmDialog open={!!deleting} onClose={() => setDeleting(null)} onConfirm={doDelete} title="Supprimer le produit"
         message={<>Supprimer <b>{deleting?.name}</b> ? Son historique de mouvements sera également supprimé. Préférez la désactivation si le produit a déjà été vendu.</>} />

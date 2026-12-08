@@ -251,7 +251,7 @@ function OrdersTab() {
           <Button variant="outline" onClick={() => pdf(viewing)} disabled={items.loading}><Printer /> PDF</Button>
         </>}>
         {items.loading ? <TableSkeleton rows={3} cols={3} /> : (
-          <div className="-mx-6">
+          <div className="-mx-4 sm:-mx-6">
             <Table>
               <THead><tr><TH>Produit</TH><TH className="text-right">Qté</TH><TH className="text-right">Coût unit.</TH><TH className="text-right">Total</TH></tr></THead>
               <tbody>{(items.data ?? []).map((i) => <TR key={i.id}><TD>{i.products?.name}</TD><TD className="text-right">{formatNumber(i.quantity, 3)} {i.products?.unit}</TD><TD className="text-right">{formatMoney(i.unit_cost)}</TD><TD className="text-right font-medium">{formatMoney(i.total)}</TD></TR>)}</tbody>
