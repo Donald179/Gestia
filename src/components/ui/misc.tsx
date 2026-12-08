@@ -50,7 +50,7 @@ export function Dialog({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] animate-in fade-in" onClick={onClose} />
-      <div className={cn("relative w-full bg-white shadow-2xl rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[92vh] max-h-[92dvh]", widths[size])}>
+      <div className={cn("relative w-full min-w-0 bg-white shadow-2xl rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[92vh] max-h-[92dvh]", widths[size])}>
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
@@ -183,10 +183,10 @@ export function SearchInput({ value, onChange, placeholder = "Rechercher…", cl
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string; count?: number }[] }) {
   return (
-    <div className="inline-flex rounded-xl bg-slate-100 p-1 gap-1 overflow-x-auto max-w-full">
+    <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
       {tabs.map((t) => (
         <button key={t.value} onClick={() => onChange(t.value)}
-          className={cn("px-3.5 py-1.5 text-sm rounded-lg font-medium transition whitespace-nowrap cursor-pointer",
+          className={cn("rounded-lg px-3 py-1.5 text-sm font-medium text-center transition cursor-pointer sm:px-3.5",
             value === t.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
           {t.label}
           {t.count !== undefined && <span className="ml-1.5 text-xs text-slate-400">{t.count}</span>}

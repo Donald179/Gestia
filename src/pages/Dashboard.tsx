@@ -96,13 +96,13 @@ export default function Dashboard() {
   const firstName = (user.user_metadata?.full_name as string | undefined)?.split(" ")[0] ?? "";
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir"}{firstName && `, ${firstName}`} 👋</h1>
+        <div className="min-w-0">
+          <h1 className="break-words text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir"}{firstName && `, ${firstName}`} 👋</h1>
           <p className="text-sm text-slate-500 mt-1">Voici la performance de <b>{org.name}</b> sur la période sélectionnée.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <DateRangeFilter value={range} onChange={setRange} />
           <Button variant="outline" size="icon" onClick={() => { stats.reload(); side.reload(); }} aria-label="Actualiser"><RefreshCw className={cn(L && "animate-spin")} /></Button>
         </div>
@@ -119,7 +119,7 @@ export default function Dashboard() {
         <Link to="/finances?nouveau=expense"><Button size="sm" variant="outline"><Plus /> Dépense</Button></Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard loading={L} label="Chiffre d'affaires" value={formatMoney(s?.total_revenue)} icon={TrendingUp} tone="sky" sub={<>Encaissé : <b className="text-slate-700">{formatMoney(s?.collected)}</b></>} />
         <KpiCard loading={L} label="Ventes" value={formatMoney(s?.sales_total)} icon={ShoppingCart} tone="indigo" sub={`${formatNumber(s?.sales_count)} vente(s) confirmée(s)`} />
         <KpiCard loading={L} label="Revenus services" value={formatMoney(s?.service_revenue)} icon={Wrench} tone="teal" sub={`Coûts : ${formatMoney(s?.service_costs)}`} />
@@ -131,7 +131,7 @@ export default function Dashboard() {
         <KpiCard loading={L} label="Alertes stock bas" value={formatNumber(s?.low_stock)} icon={PackageX} tone={s && s.low_stock > 0 ? "red" : "green"} sub={<Link to="/produits?filtre=bas" className="text-sky-600 hover:underline">Voir les produits</Link>} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Évolution du chiffre d'affaires</CardTitle>
@@ -188,10 +188,10 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
-            <div><CardTitle>Transactions récentes</CardTitle><CardDescription>Derniers paiements reçus et versés</CardDescription></div>
+          <CardHeader className="flex-row flex-wrap items-center justify-between">
+            <div className="min-w-0"><CardTitle>Transactions récentes</CardTitle><CardDescription>Derniers paiements reçus et versés</CardDescription></div>
             <Link to="/finances"><Button variant="ghost" size="sm">Tout voir</Button></Link>
           </CardHeader>
           <CardContent className="px-0">
@@ -237,7 +237,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Interventions en cours</CardTitle>
@@ -265,8 +265,8 @@ export default function Dashboard() {
             {side.loading ? <Skeleton className="h-32" /> : !side.data?.lowStock.length ? <p className="text-sm text-slate-500 py-6 text-center">✅ Aucun produit en alerte</p> :
               side.data.lowStock.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-red-50/50 border border-red-100 p-3">
-                  <p className="text-sm font-medium truncate">{p.name}</p>
-                  <span className="text-xs font-semibold text-red-600 whitespace-nowrap">{formatNumber(p.quantity, 2)} / {formatNumber(p.min_stock, 2)} {p.unit}</span>
+                  <p className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</p>
+                  <span className="shrink-0 text-right text-xs font-semibold text-red-600 whitespace-nowrap">{formatNumber(p.quantity, 2)} / {formatNumber(p.min_stock, 2)} {p.unit}</span>
                 </div>
               ))}
           </CardContent>
@@ -284,7 +284,7 @@ export default function Dashboard() {
                     <p className="text-sm font-medium">{v.number}</p>
                     <p className="text-xs text-slate-500 truncate">{v.customers?.name ?? "Client comptoir"} · {formatDate(v.sale_date)}</p>
                   </div>
-                  <span className="text-sm font-semibold">{formatMoney(v.total)}</span>
+                  <span className="shrink-0 text-sm font-semibold">{formatMoney(v.total)}</span>
                 </Link>
               ))}
           </CardContent>

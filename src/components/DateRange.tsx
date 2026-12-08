@@ -24,8 +24,8 @@ export function DateRangeFilter({ value, onChange }: { value: Range; onChange: (
   })?.key;
   const [custom, setCustom] = React.useState(!active);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex rounded-xl bg-white border border-slate-200 p-1 gap-0.5 shadow-xs overflow-x-auto max-w-full">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
         {presets.map((p) => (
           <button key={p.key} onClick={() => { setCustom(false); onChange(p.get()); }}
             className={cn("px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap cursor-pointer transition",
@@ -40,12 +40,12 @@ export function DateRangeFilter({ value, onChange }: { value: Range; onChange: (
         </button>
       </div>
       {(custom || !active) && (
-        <div className="flex items-center gap-1.5 text-sm">
+        <div className="flex max-w-full min-w-0 items-center gap-1.5 text-sm">
           <input type="date" value={value.from} max={value.to} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
-            className="h-9 rounded-lg border border-slate-200 px-2 text-sm bg-white" />
+            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm" />
           <span className="text-slate-400">→</span>
           <input type="date" value={value.to} min={value.from} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
-            className="h-9 rounded-lg border border-slate-200 px-2 text-sm bg-white" />
+            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm" />
         </div>
       )}
     </div>

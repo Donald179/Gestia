@@ -101,7 +101,7 @@ function TeamTab() {
   };
   const roles = (Object.keys(ROLE_LABELS) as Role[]).filter((r) => r !== "owner" || myRole === "owner");
   return (
-    <div className="grid xl:grid-cols-3 gap-6">
+    <div className="grid min-w-0 xl:grid-cols-3 gap-6">
       <Card className="xl:col-span-2">
         <CardHeader className="flex-row items-center justify-between"><div><CardTitle>Équipe</CardTitle><CardDescription>{members.data?.length ?? 0} membre(s)</CardDescription></div>
           {allowed && <Button onClick={() => setAddOpen(true)}><UserPlus /> Ajouter</Button>}</CardHeader>
@@ -164,7 +164,7 @@ function ProfileTab() {
     toast.success("Mot de passe modifié");
   };
   return (
-    <div className="grid lg:grid-cols-2 gap-6 max-w-4xl">
+    <div className="grid min-w-0 lg:grid-cols-2 gap-6 max-w-4xl">
       <Card><CardHeader><CardTitle>Mon profil</CardTitle><CardDescription>{user?.email}</CardDescription></CardHeader>
         <CardContent className="space-y-4">
           <Field label="Nom complet"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
@@ -232,7 +232,7 @@ function LicenseTab() {
       : !license.data.is_active ? "Désactivée"
         : "Expirée";
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="min-w-0 max-w-3xl space-y-6">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-sky-500" /> Licence de {org.name}</CardTitle>
@@ -274,7 +274,7 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title="Paramètres" description="Entreprise, équipe, profil et sécurité." />
-      <div className="mb-6"><Tabs value={tab} onChange={setTab} tabs={[{ value: "org", label: "Entreprise" }, { value: "team", label: "Équipe & rôles" }, { value: "profile", label: "Mon profil" }, { value: "audit", label: "Journal d'audit" }, { value: "license", label: "Licence" }]} /></div>
+      <div className="mb-6 min-w-0"><Tabs value={tab} onChange={setTab} tabs={[{ value: "org", label: "Entreprise" }, { value: "team", label: "Équipe & rôles" }, { value: "profile", label: "Mon profil" }, { value: "audit", label: "Journal d'audit" }, { value: "license", label: "Licence" }]} /></div>
       {tab === "org" && <OrgTab />}
       {tab === "team" && <TeamTab />}
       {tab === "profile" && <ProfileTab />}
