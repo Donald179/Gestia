@@ -2,22 +2,319 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Gestia — Gestion d'entreprise : ventes, services, stock, factures et finances en FCFA." />
-    <meta name="theme-color" content="#0b1530" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Gestia" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>Gestia — Gestion d'entreprise multi-sociétés</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Gestia - La solution tout-en-un pour gérer vos ventes, stocks, finances et rapports. Essayez gratuitement pendant 14 jours." />
+    <title>Gestia — Gérez votre entreprise en toute simplicité | Essai gratuit 14 jours</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="#" class="logo">
+          <span class="logo-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3z"/><path d="M5 19l.7 1.8L7.5 21l-1.8.2L5 23l-.7-1.8L2.5 21l1.8-.2L5 19z"/><path d="M19 14l.7 1.8 1.8.2-1.8.2-.7 1.8-.7-1.8-1.8-.2 1.8-.2.7-1.8z"/></svg>
+          </span>
+          <span class="logo-text">Gestia</span>
+        </a>
+        <nav class="nav-links" id="navLinks">
+          <a href="#fonctionnalites">Fonctionnalités</a>
+          <a href="#apercu">Aperçu</a>
+          <a href="#essai">Essai gratuit</a>
+        </nav>
+        <div class="nav-actions">
+          <a href="https://gestia-nu.vercel.app/#/connexion" class="btn btn-ghost">Connexion</a>
+          <a href="https://gestia-nu.vercel.app/#/inscription" class="btn btn-primary">Essai gratuit 14 jours</a>
+        </div>
+        <button class="menu-toggle" id="menuToggle" aria-label="Menu" aria-expanded="false">
+          <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobileMenu">
+        <a href="#fonctionnalites">Fonctionnalités</a>
+        <a href="#apercu">Aperçu</a>
+        <a href="#essai">Essai gratuit</a>
+        <hr>
+        <a href="https://gestia-nu.vercel.app/#/connexion">Connexion</a>
+        <a href="https://gestia-nu.vercel.app/#/inscription" class="btn btn-primary btn-block">Essai gratuit 14 jours</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <div class="badge">
+              <span class="ping"><span></span><span></span></span>
+              14 jours d'essai gratuit — Sans engagement
+            </div>
+            <h1>Pilotez votre entreprise <span class="gradient-text">en toute simplicité</span></h1>
+            <p class="hero-sub">Gestia centralise vos ventes, factures, stocks, finances et rapports dans une seule plateforme intuitive. Prenez de meilleures décisions grâce à une vision claire de votre activité.</p>
+            <ul class="check-list">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Tableau de bord avec indicateurs en temps réel</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Gestion des ventes, devis et factures</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Suivi des stocks, finances et rapports détaillés</li>
+            </ul>
+            <div class="hero-ctas">
+              <a href="https://gestia-nu.vercel.app/#/inscription" class="btn btn-primary btn-lg">Commencer l'essai gratuit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+              <a href="https://gestia-nu.vercel.app/#/connexion" class="btn btn-secondary btn-lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>Se connecter</a>
+            </div>
+            <p class="hero-note">Aucune carte bancaire requise • Activation en quelques minutes</p>
+          </div>
+          <div class="hero-visual">
+            <div class="browser-mockup hero-mockup">
+              <div class="browser-bar"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span class="bar-title">gestia — Tableau de bord</span></div>
+              <img src="./images/hero-dashboard.png" alt="Aperçu du tableau de bord Gestia" />
+            </div>
+            <div class="float-card float-left">
+              <p class="float-label">Chiffre d'affaires</p>
+              <p class="float-value">345 000 FCFA</p>
+              <p class="float-positive">+10,1% de marge</p>
+            </div>
+            <div class="float-card float-right">
+              <p class="float-label">Bénéfice estimé</p>
+              <p class="float-value green">35 000 FCFA</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="fonctionnalites" class="section">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Fonctionnalités</p>
+            <h2>Tout ce dont vous avez besoin pour gérer votre activité</h2>
+            <p class="section-desc">Gestia réunit les outils essentiels de gestion commerciale et financière dans une interface moderne, pensée pour les entreprises ambitieuses.</p>
+          </div>
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon grad-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+              <h3>Tableau de bord intelligent</h3>
+              <p>Visualisez vos indicateurs clés en un coup d'œil : chiffre d'affaires, ventes, bénéfices, impayés et alertes de stock.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon grad-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>
+              <h3>Ventes & Facturation</h3>
+              <p>Créez des ventes, générez des devis et factures, suivez les paiements et les interventions en quelques clics.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon grad-emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+              <h3>Produits & Stock</h3>
+              <p>Gérez votre catalogue, suivez les mouvements de stock, la valeur d'achat et de vente potentielle avec des alertes automatiques.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon grad-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+              <h3>Finances & Trésorerie</h3>
+              <p>Suivez vos encaissements, dépenses et votre flux de trésorerie net pour garder le contrôle sur vos finances.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon grad-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+              <h3>Rapports & Analyses</h3>
+              <p>Analysez la rentabilité, comparez revenus et dépenses, et exportez vos données pour piloter votre croissance.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon grad-rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+              <h3>Équipe, Rôles & Licence</h3>
+              <p>Gérez les membres de votre équipe avec des rôles et permissions adaptés, et activez votre licence en toute simplicité.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Showcase -->
+      <section id="apercu" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Aperçu du produit</p>
+            <h2>Une interface pensée pour l'efficacité</h2>
+            <p class="section-desc">Découvrez comment Gestia vous aide à gérer chaque aspect de votre entreprise au quotidien.</p>
+          </div>
+
+          <div class="showcase-list">
+            <!-- Item 1: Dashboard -->
+            <div class="showcase-item">
+              <div class="showcase-text">
+                <span class="tag">Pilotage</span>
+                <h3>Un tableau de bord clair pour décider vite</h3>
+                <p>Suivez votre chiffre d'affaires, vos ventes, votre bénéfice estimé et vos dépenses en temps réel. Gestia vous offre une vue synthétique de la performance de votre entreprise.</p>
+              </div>
+              <div class="showcase-visual">
+                <div class="app-mockup">
+                  <div class="browser-bar"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span class="bar-title">Tableau de bord</span></div>
+                  <div class="app-body">
+                    <aside class="app-sidebar">
+                      <div class="side-brand"><span class="side-logo"></span>Gestia</div>
+                      <div class="side-item active">Tableau de bord</div>
+                      <div class="side-item">Ventes</div>
+                      <div class="side-item">Clients</div>
+                      <div class="side-item">Produits & stock</div>
+                      <div class="side-item">Finances</div>
+                      <div class="side-item">Rapports</div>
+                    </aside>
+                    <div class="app-main">
+                      <div class="app-header">
+                        <div><strong>Bonsoir, Lamien 👋</strong><small>Performance de votre entreprise</small></div>
+                        <div class="pills"><span>7 jours</span><span class="active">30 jours</span><span>Ce mois</span></div>
+                      </div>
+                      <div class="kpi-grid">
+                        <div class="kpi-card"><span>Chiffre d'affaires</span><strong>345 000 FCFA</strong><small>Encaissé : 345 000 FCFA</small></div>
+                        <div class="kpi-card"><span>Ventes</span><strong>170 000 FCFA</strong><small>1 vente(s) confirmée(s)</small></div>
+                        <div class="kpi-card"><span>Bénéfice estimé</span><strong class="green">35 000 FCFA</strong><small>Marge 10,1 %</small></div>
+                        <div class="kpi-card"><span>Dépenses</span><strong>10 000 FCFA</strong><small>Coût marchandises : 300 000 FCFA</small></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 2: Reports -->
+            <div class="showcase-item reverse">
+              <div class="showcase-text">
+                <span class="tag">Analyse</span>
+                <h3>Des rapports détaillés pour mesurer la rentabilité</h3>
+                <p>Analysez vos revenus, coûts et marges sur différentes périodes. Comparez l'évolution de votre activité et exportez vos données pour un suivi précis.</p>
+              </div>
+              <div class="showcase-visual">
+                <div class="app-mockup">
+                  <div class="browser-bar"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span class="bar-title">Rapports & Analyses</span></div>
+                  <div class="mock-content">
+                    <div class="mini-kpis">
+                      <div class="mini-kpi"><span>CA</span><strong>345 000 <small>FCFA</small></strong></div>
+                      <div class="mini-kpi"><span>Coûts</span><strong>310 000 <small>FCFA</small></strong></div>
+                      <div class="mini-kpi"><span>Bénéfice</span><strong class="green">35 000 <small>FCFA</small></strong></div>
+                      <div class="mini-kpi"><span>Marge</span><strong>10,1%</strong></div>
+                    </div>
+                    <div class="chart-box">
+                      <div class="chart-head"><strong>Revenus vs dépenses</strong><div class="legend"><span><i class="l-rev"></i>Revenus</span><span><i class="l-exp"></i>Dépenses</span></div></div>
+                      <div class="bars">
+                        <div class="bar-group"><div class="b rev" style="height:30%"></div><div class="b exp" style="height:22%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:45%"></div><div class="b exp" style="height:30%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:38%"></div><div class="b exp" style="height:28%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:55%"></div><div class="b exp" style="height:40%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:50%"></div><div class="b exp" style="height:35%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:70%"></div><div class="b exp" style="height:48%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:60%"></div><div class="b exp" style="height:42%"></div></div>
+                        <div class="bar-group"><div class="b rev" style="height:85%"></div><div class="b exp" style="height:60%"></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 3: Stock -->
+            <div class="showcase-item">
+              <div class="showcase-text">
+                <span class="tag">Gestion</span>
+                <h3>Maîtrisez vos produits et votre stock</h3>
+                <p>Centralisez votre catalogue, contrôlez les niveaux de stock, évaluez la valeur de vos marchandises et recevez des alertes pour éviter les ruptures.</p>
+              </div>
+              <div class="showcase-visual">
+                <div class="app-mockup">
+                  <div class="browser-bar"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span class="bar-title">Produits & Stock</span></div>
+                  <div class="mock-content">
+                    <div class="mini-kpis four">
+                      <div class="mini-kpi"><span>Produits</span><strong>1</strong></div>
+                      <div class="mini-kpi"><span>Valeur du stock</span><strong>7 200 000 <small>FCFA</small></strong></div>
+                      <div class="mini-kpi"><span>Valeur potentielle</span><strong>8 400 000 <small>FCFA</small></strong></div>
+                      <div class="mini-kpi"><span>Alertes stock bas</span><strong class="green">0</strong></div>
+                    </div>
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>Produit</th><th class="hide-sm">Catégorie</th><th>Prix vente</th><th>Stock</th><th>État</th></tr></thead>
+                        <tbody><tr><td><strong>HP EliteBook 840 g5</strong></td><td class="hide-sm">Ordinateur</td><td>175 000 FCFA</td><td>48</td><td><span class="status ok">OK</span></td></tr></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Benefits -->
+      <section class="section">
+        <div class="container benefits-grid">
+          <div>
+            <p class="eyebrow">Pourquoi Gestia</p>
+            <h2>Conçu pour simplifier la gestion au quotidien</h2>
+            <p class="section-desc left">Que vous gériez une boutique, un commerce ou une petite entreprise, Gestia vous donne les outils pour rester organisé et performant.</p>
+            <div class="benefits-list">
+              <div class="benefit"><div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div><h4>Simple et rapide</h4><p>Une interface intuitive pour démarrer immédiatement sans formation complexe.</p></div></div>
+              <div class="benefit"><div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div><h4>Gain de temps</h4><p>Automatisez le suivi de vos ventes, stocks et finances au même endroit.</p></div></div>
+              <div class="benefit"><div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div><h4>Rôles & permissions</h4><p>Contrôlez les accès de votre équipe selon les responsabilités de chacun.</p></div></div>
+              <div class="benefit"><div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div><h4>Accessible partout</h4><p>Consultez vos données depuis n'importe quel appareil, où que vous soyez.</p></div></div>
+            </div>
+          </div>
+          <div class="steps-card">
+            <h3>Démarrez en 3 étapes simples</h3>
+            <p>Lancez-vous dès aujourd'hui avec votre essai gratuit de 14 jours.</p>
+            <div class="steps">
+              <div class="step"><span class="step-num">01</span><div><h4>Créez votre compte</h4><p>Inscrivez-vous en quelques minutes et configurez votre entreprise.</p></div></div>
+              <div class="step"><span class="step-num">02</span><div><h4>Ajoutez vos données</h4><p>Enregistrez vos produits, clients et commencez à suivre vos opérations.</p></div></div>
+              <div class="step"><span class="step-num">03</span><div><h4>Pilotez votre activité</h4><p>Visualisez vos performances et prenez des décisions éclairées.</p></div></div>
+            </div>
+            <a href="https://gestia-nu.vercel.app/#/inscription" class="btn btn-dark btn-block-sm">Créer mon compte gratuitement <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section id="essai" class="cta-section">
+        <div class="cta-bg" aria-hidden="true"></div>
+        <div class="container cta-inner">
+          <div class="cta-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3z"/><path d="M5 19l.7 1.8L7.5 21l-1.8.2L5 23l-.7-1.8L2.5 21l1.8-.2L5 19z"/></svg></div>
+          <h2>Prêt à transformer la gestion de votre entreprise ?</h2>
+          <p>Rejoignez Gestia et profitez de <strong>14 jours d'essai gratuit</strong> pour découvrir comment centraliser vos ventes, stocks, finances et rapports en un seul outil.</p>
+          <div class="cta-buttons">
+            <a href="https://gestia-nu.vercel.app/#/inscription" class="btn btn-primary btn-lg">Démarrer mon essai gratuit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+            <a href="https://gestia-nu.vercel.app/#/connexion" class="btn btn-outline-light btn-lg">J'ai déjà un compte</a>
+          </div>
+          <div class="cta-perks"><span>✓ 14 jours gratuits</span><span>✓ Sans carte bancaire</span><span>✓ Annulation à tout moment</span></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a href="#" class="logo"><span class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3z"/></svg></span><span class="logo-text">Gestia</span></a>
+            <p>La solution tout-en-un pour gérer vos ventes, stocks, finances et rapports. Simplifiez la gestion de votre entreprise dès aujourd'hui.</p>
+          </div>
+          <div class="footer-col">
+            <h4>Produit</h4>
+            <ul>
+              <li><a href="#fonctionnalites">Fonctionnalités</a></li>
+              <li><a href="#apercu">Aperçu</a></li>
+              <li><a href="#essai">Essai gratuit 14 jours</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Accès</h4>
+            <ul>
+              <li><a href="https://gestia-nu.vercel.app/#/inscription">Créer un compte</a></li>
+              <li><a href="https://gestia-nu.vercel.app/#/connexion">Se connecter</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p>© <span id="year"></span> Gestia. Tous droits réservés.</p>
+          <p>Gérez votre entreprise avec confiance.</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./script.js"></script>
   </body>
 </html>
